@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tordez l'Arc-en-Ciel 🌈🧚</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; font-family: 'Courier New', monospace; }
+  #sky {
+    position: fixed; inset: 0;
+    background: linear-gradient(180deg, #150826 0%, #2a1548 50%, #3d2258 100%);
+  }
+  .star {
+    position: fixed; width: 3px; height: 3px; background: #fff; border-radius: 50%;
+    animation: twinkle var(--d) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: 0.1; } to { opacity: 0.9; } }
+  #scene { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+  #hud {
+    position: fixed; top: 12px; left: 0; right: 0; text-align: center;
+    color: #fff; pointer-events: none; z-index: 5;
+  }
+  #title { font-weight: bold; font-size: clamp(15px, 4vw, 24px); letter-spacing: 2px; text-shadow: 0 0 12px rgba(255,255,255,0.4); }
+  #stats { margin-top: 8px; font-size: clamp(13px, 3.5vw, 18px); color: #ffe9a0; }
+  #hint {
+    position: fixed; bottom: 14px; left: 0; right: 0; text-align: center;
+    color: rgba(255,255,255,0.65); font-size: 12px; pointer-events: none; z-index: 5;
+    animation: pulseHint 3s ease-in-out infinite;
+  }
+  @keyframes pulseHint { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.9; } }
+  #music-btn {
+    position: fixed; top: 12px; right: 12px; z-index: 6;
+    background: #3d2258; color: #fff; border: 2px solid #9c27b0;
+    border-radius: 20px; padding: 8px 14px; font-family: inherit; font-size: 13px;
+    cursor: pointer;
+  }
+  #music-btn.active { background: #9c27b0; box-shadow: 0 0 14px rgba(156,39,176,0.7); }
+</style>
+</head>
+<body>
+  <div id="sky"></div>
+  <canvas id="scene"></canvas>
+  <div id="hud">
+    <div id="title">🌈 TORDEZ L'ARC-EN-CIEL 🌈</div>
+    <div id="stats">🧚 <span id="st-fairy">0</span> &nbsp;🦄 <span id="st-unicorn">0</span> &nbsp;✨ <span id="st-sparkle">0</span></div>
+  </div>
+  <button id="music-btn">🎵 Musique</button>
+  <div id="hint">glissez sur l'arc pour le tordre comme une guenille et libérer la magie ✨</div>
+
+<script>
+const sky = document.getElementById('sky');
+for (let i = 0; i < 80; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  s.style.left = Math.random() * 100 + '%';
+  s.style.top = Math.random() * 70 + '%';
+  s.style.setProperty('--d', (0.5 + Math.random() * 2.5) + 's');
+  s.style.animationDelay = (-Math.random() * 3) + 's';
+  sky.appendChild(s);
+}
+
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+
+const RAINBOW_COLORS = ['#ff5252', '#ff9800', '#ffeb3b', '#4caf50', '#2196f3', '#9c27b0'];
+let bands = [];
+
+function buildRainbow() {
+  bands = [];
+  const cx = W / 2;
+  const cy = H * 0.88;
+  const R = Math.min(W * 0.44, H * 0.62);
+  const bandW = Math.max(10, R * 0.075);
+  RAINBOW_COLORS.forEach((color, bi) => {
+    const r = R - bi * bandW;
+    const pts = [];
+    const steps = 90;
+    for (let i = 0; i <= steps; i++) {
+      const a = Math.PI - (i / steps) * Math.PI;
+      pts.push({ bx: cx + Math.cos(a) * r, by: cy - Math.sin(a) * r, ox: 0, oy: 0, lastEmit: 0 });
+    }
+    bands.push({ color, width: bandW, pts });
+  });
+}
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  buildRainbow();
+}
+window.addEventListener('resize', resize);
+resize();
+
+let actx = null, master = null, musicBus = null, delayNode = null;
+let padNodes = [];
+const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain();
+  master.gain.value = 0.6;
+  master.connect(actx.destination);
+  delayNode = actx.createDelay(1.0);
+  delayNode.delayTime.value = 0.35;
+  const feedback = actx.createGain();
+  feedback.gain.value = 0.35;
+  delayNode.connect(feedback);
+  feedback.connect(delayNode);
+  const wet = actx.createGain();
+  wet.gain.value = 0.25;
+  delayNode.connect(wet);
+  wet.connect(master);
+  musicBus = actx.createGain();
+  musicBus.gain.value = 0.6;
+  musicBus.connect(master);
+  musicBus.connect(delayNode);
+}
+
+function harpNote(freq, vol, dur, when) {
+  if (!actx) return;
+  const t = when || actx.currentTime;
+  const osc = actx.createOscillator();
+  const osc2 = actx.createOscillator();
+  const g = actx.createGain();
+  const g2 = actx.createGain();
+  osc.type = 'triangle'; osc.frequency.value = freq;
+  osc2.type = 'sine'; osc2.frequency.value = freq * 2;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.015);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.5);
+  osc.connect(g); g.connect(musicBus);
+  osc2.connect(g2); g2.connect(musicBus);
+  osc.start(t); osc.stop(t + dur + 0.1);
+  osc2.start(t); osc2.stop(t + dur + 0.1);
+}
+
+let musicOn = false;
+let musicTimer = null;
+
+function padStart() {
+  [130.81, 196.00, 329.63].forEach(f => {
+    const o1 = actx.createOscillator();
+    const o2 = actx.createOscillator();
+    const g = actx.createGain();
+    o1.type = 'sine'; o1.frequency.value = f;
+    o2.type = 'sine'; o2.frequency.value = f * 1.005;
+    g.gain.value = 0;
+    g.gain.linearRampToValueAtTime(0.02, actx.currentTime + 3);
+    o1.connect(g); o2.connect(g); g.connect(master);
+    o1.start(); o2.start();
+    padNodes.push({ o1, o2, g });
+  });
+}
+
+function padStop() {
+  const nodes = padNodes;
+  padNodes = [];
+  nodes.forEach(n => {
+    n.g.gain.linearRampToValueAtTime(0, actx.currentTime + 1);
+    setTimeout(() => { try { n.o1.stop(); n.o2.stop(); } catch (e) {} }, 1200);
+  });
+}
+
+function scheduleArp() {
+  if (!musicOn) return;
+  harpNote(SCALE[Math.floor(Math.random() * SCALE.length)], 0.07, 2.2);
+  if (Math.random() > 0.6) {
+    harpNote(SCALE[Math.floor(Math.random() * SCALE.length)] * 2, 0.03, 1.4, actx.currentTime + 0.18);
+  }
+  musicTimer = setTimeout(scheduleArp, 500 + Math.random() * 700);
+}
+
+const musicBtn = document.getElementById('music-btn');
+musicBtn.addEventListener('click', () => {
+  initAudio();
+  musicOn = !musicOn;
+  musicBtn.classList.toggle('active', musicOn);
+  musicBtn.textContent = musicOn ? '🎵 Musique On' : '🎵 Musique';
+  if (musicOn) { padStart(); scheduleArp(); }
+  else { clearTimeout(musicTimer); padStop(); }
+});
+
+function chime() {
+  if (!actx) return;
+  const t = actx.currentTime;
+  harpNote(SCALE[4 + Math.floor(Math.random() * 3)] * 2, 0.05, 0.8, t);
+  harpNote(SCALE[6 + Math.floor(Math.random() * 4)] * 2, 0.04, 0.8, t + 0.09);
+}
+
+const creatures = [];
+const stats = { fairy: 0, unicorn: 0, sparkle: 0 };
+
+function updateStats() {
+  document.getElementById('st-fairy').textContent = stats.fairy;
+  document.getElementById('st-unicorn').textContent = stats.unicorn;
+  document.getElementById('st-sparkle').textContent = stats.sparkle;
+}
+
+function spawnSparkle(x, y) {
+  creatures.push({
+    type: 'sparkle', x, y,
+    vx: (Math.random() - 0.5) * 1.5,
+    vy: -1 - Math.random() * 1.5,
+    life: 1, decay: 0.008 + Math.random() * 0.008,
+    size: 2 + Math.random() * 3, phase: Math.random() * 6.28
+  });
+}
+
+function spawnFairy(x, y) {
+  creatures.push({
+    type: 'fairy', x, y,
+    vx: (Math.random() - 0.5) * 0.8,
+    vy: -0.8 - Math.random() * 0.6,
+    life: 1, decay: 0.004, phase: Math.random() * 6.28,
+    wing: 0, trail: []
+  });
+}
+
+function spawnUnicorn(x, y) {
+  creatures.push({
+    type: 'unicorn', x, y,
+    vx: (Math.random() > 0.5 ? 1 : -1) * (0.8 + Math.random() * 0.5),
+    life: 1, decay: 0.0035, phase: 0
+  });
+}
+
+function emitCreature(x, y) {
+  const r = Math.random();
+  if (r < 0.55) { spawnSparkle(x, y); stats.sparkle++; }
+  else if (r < 0.88) { spawnFairy(x, y); stats.fairy++; }
+  else { spawnUnicorn(x, y); stats.unicorn++; }
+  updateStats();
+  chime();
+}
+
+let emitCooldown = 0;
+const INFLUENCE = 100;
+
+function twist(x, y, dx, dy) {
+  const now = performance.now();
+  bands.forEach(band => band.pts.forEach(p => {
+    const x0 = p.bx + p.ox;
+    const y0 = p.by + p.oy;
+    const d = Math.hypot(x0 - x, y0 - y);
+    if (d < INFLUENCE) {
+      const w = Math.pow(1 - d / INFLUENCE, 2);
+      p.ox += dx * w * 0.7;
+      p.oy += dy * w * 0.7;
+      const len = Math.hypot(p.ox, p.oy);
+      if (len > 70) { p.ox *= 70 / len; p.oy *= 70 / len; }
+      const energy = Math.hypot(p.ox, p.oy);
+      if (energy > 28 && now - p.lastEmit > 350 && now - emitCooldown > 90) {
+        p.lastEmit = now;
+        emitCooldown = now;
+        p.ox *= 0.55;
+        p.oy *= 0.55;
+        emitCreature(x0, y0);
+      }
+    }
+  }));
+}
+
+const pointer = { down: false, px: 0, py: 0 };
+canvas.addEventListener('pointerdown', e => {
+  initAudio();
+  pointer.down = true;
+  pointer.px = e.clientX;
+  pointer.py = e.clientY;
+});
+canvas.addEventListener('pointermove', e => {
+  if (pointer.down) {
+    twist(e.clientX, e.clientY, e.clientX - pointer.px, e.clientY - pointer.py);
+  }
+  pointer.px = e.clientX;
+  pointer.py = e.clientY;
+});
+window.addEventListener('pointerup', () => { pointer.down = false; });
+
+function drawRainbow() {
+  bands.forEach(band => {
+    ctx.beginPath();
+    band.pts.forEach((p, i) => {
+      const x = p.bx + p.ox;
+      const y = p.by + p.oy;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = band.color;
+    ctx.lineWidth = band.width;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  });
+}
+
+function drawSparkle(c) {
+  c.x += c.vx; c.y += c.vy; c.life -= c.decay; c.phase += 0.15;
+  const tw = 0.6 + 0.4 * Math.sin(c.phase * 3);
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.globalAlpha = Math.max(0, c.life) * tw;
+  ctx.fillStyle = '#fff9c4';
+  const s = c.size;
+  ctx.beginPath();
+  ctx.moveTo(0, -s * 2); ctx.lineTo(s * 0.6, -s * 0.6); ctx.lineTo(s * 2, 0); ctx.lineTo(s * 0.6, s * 0.6);
+  ctx.lineTo(0, s * 2); ctx.lineTo(-s * 0.6, s * 0.6); ctx.lineTo(-s * 2, 0); ctx.lineTo(-s * 0.6, -s * 0.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFairy(c) {
+  c.phase += 0.06;
+  c.wing += 0.35;
+  c.x += c.vx + Math.sin(c.phase) * 0.6;
+  c.y += c.vy;
+  c.life -= c.decay;
+  if (Math.random() > 0.5) c.trail.push({ x: c.x, y: c.y, life: 1 });
+  c.trail.forEach(p => p.life -= 0.03);
+  c.trail = c.trail.filter(p => p.life > 0);
+  c.trail.forEach(p => {
+    ctx.globalAlpha = p.life * 0.8;
+    ctx.fillStyle = '#ffe082';
+    ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+  });
+  ctx.globalAlpha = Math.min(1, c.life * 2);
+  const flap = Math.abs(Math.sin(c.wing));
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath(); ctx.ellipse(c.x - 6, c.y - 4, 5, 3 + flap * 5, -0.5, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(c.x + 6, c.y - 4, 5, 3 + flap * 5, 0.5, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#f48fb1';
+  ctx.beginPath(); ctx.ellipse(c.x, c.y, 3.5, 6, 0, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#ffe0b2';
+  ctx.beginPath(); ctx.arc(c.x, c.y - 8, 3.5, 0, 6.28); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+function drawUnicorn(c) {
+  c.phase += 0.15;
+  c.x += c.vx;
+  c.y += Math.sin(c.phase * 0.5) * 0.3 - 0.25;
+  c.life -= c.decay;
+  const dir = c.vx > 0 ? 1 : -1;
+  const bob = Math.sin(c.phase) * 2;
+  ctx.save();
+  ctx.translate(c.x, c.y + bob);
+  ctx.scale(dir, 1);
+  ctx.globalAlpha = Math.min(1, c.life * 2);
+  ctx.strokeStyle = '#f5f5f5';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  const legSwing = Math.sin(c.phase) * 4;
+  [[-10, 8], [-4, 8], [6, 8], [12, 8]].forEach(([lx, ly], i) => {
+    ctx.beginPath();
+    ctx.moveTo(lx, ly);
+    ctx.lineTo(lx + (i % 2 ? legSwing : -legSwing), ly + 10);
+    ctx.stroke();
+  });
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(0, 0, 16, 9, 0, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14, -10, 6, 10, -0.4, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(20, -18, 7, 5, 0.2, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#ffd54f';
+  ctx.beginPath(); ctx.moveTo(22, -22); ctx.lineTo(30, -34); ctx.lineTo(25, -20); ctx.closePath(); ctx.fill();
+  const cols = ['#ff5252', '#ff9800', '#ffeb3b', '#4caf50', '#2196f3'];
+  cols.forEach((col, i) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(12 + i * 1.5, -16 + i * 2);
+    ctx.lineTo(6 + i * 1.5, -6 + i * 2);
+    ctx.stroke();
+  });
+  ctx.strokeStyle = '#ce93d8';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-15, -2);
+  ctx.quadraticCurveTo(-24, -6 + Math.sin(c.phase) * 3, -26, 4);
+  ctx.stroke();
+  ctx.fillStyle = '#202020';
+  ctx.beginPath(); ctx.arc(22, -19, 1.4, 0, 6.28); ctx.fill();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  if (Math.random() > 0.85) spawnSparkle(c.x - 10 * dir, c.y + 4);
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+  bands.forEach(band => band.pts.forEach(p => { p.ox *= 0.99; p.oy *= 0.99; }));
+  drawRainbow();
+  for (let i = creatures.length - 1; i >= 0; i--) {
+    const c = creatures[i];
+    if (c.life <= 0 || c.x < -60 || c.x > W + 60 || c.y < -60) {
+      creatures.splice(i, 1);
+      continue;
+    }
+    if (c.type === 'sparkle') drawSparkle(c);
+    else if (c.type === 'fairy') drawFairy(c);
+    else drawUnicorn(c);
+  }
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
