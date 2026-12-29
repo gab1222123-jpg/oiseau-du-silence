@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Allo Papa Poule Piano 🎹🐔</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; font-family: 'Courier New', monospace; }
+  #bg {
+    position: fixed; inset: 0;
+    background: linear-gradient(180deg, #fff8e1 0%, #ffe0b2 60%, #ffcc80 100%);
+  }
+  #stage {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 42vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 10px;
+  }
+  #title {
+    color: #5d4037; font-weight: bold; font-size: clamp(16px, 4vw, 26px);
+    text-align: center; letter-spacing: 2px;
+  }
+  #title small { display: block; font-size: 0.55em; font-weight: normal; margin-top: 4px; opacity: 0.7; }
+  #bull { height: min(52%, 320px); animation: bob 3s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  #piano-wrap {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 42vh; min-height: 230px;
+    background: #3e2723; padding: 10px 10px 14px;
+    border-top: 6px solid #5d4037;
+  }
+  #piano { position: relative; display: flex; height: 100%; width: 100%; }
+  .white {
+    flex: 1; background: linear-gradient(180deg, #ffffff 0%, #f5f5f5 100%);
+    border: 2px solid #212121; border-top: none;
+    border-radius: 0 0 6px 6px; cursor: pointer; position: relative;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 8px; user-select: none;
+  }
+  .white .label { font-size: 11px; color: #9e9e9e; font-weight: bold; }
+  .white.pressed { background: linear-gradient(180deg, #fff9c4 0%, #ffecb3 100%); transform: translateY(3px); }
+  .black {
+    position: absolute; top: 0; height: 62%; z-index: 5;
+    background: linear-gradient(180deg, #424242 0%, #000000 100%);
+    border: 2px solid #000; border-top: none;
+    border-radius: 0 0 5px 5px; cursor: pointer;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 6px; user-select: none;
+  }
+  .black .label { font-size: 10px; color: #bdbdbd; font-weight: bold; }
+  .black.pressed { background: linear-gradient(180deg, #616161 0%, #212121 100%); transform: translateY(3px); }
+  #speech-note {
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(93, 64, 55, 0.85); color: #fff8e1;
+    padding: 6px 14px; border-radius: 20px; font-size: 12px;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap;
+  }
+  #speech-note.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="speech-note">🎤 allo papa poule !</div>
+  <div id="stage">
+    <div id="title">ALLO PAPA POULE PIANO<small>chaque note salue papa poule · clavier : a w s e d f t g y h u j k</small></div>
+    <svg id="bull" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+      <g fill="#1b5e20">
+        <circle cx="200" cy="105" r="62"/>
+        <circle cx="128" cy="140" r="48"/>
+        <circle cx="272" cy="140" r="48"/>
+        <circle cx="150" cy="75" r="42"/>
+        <circle cx="250" cy="75" r="42"/>
+        <circle cx="200" cy="55" r="38"/>
+        <circle cx="105" cy="185" r="30"/>
+        <circle cx="295" cy="185" r="30"/>
+      </g>
+      <g fill="#2e7d32">
+        <circle cx="200" cy="95" r="48"/>
+        <circle cx="140" cy="125" r="36"/>
+        <circle cx="260" cy="125" r="36"/>
+        <circle cx="165" cy="70" r="30"/>
+        <circle cx="235" cy="70" r="30"/>
+      </g>
+      <path d="M118 155 Q75 115 92 68 Q132 98 152 145 Z" fill="#fff8e1" stroke="#d7ccc8" stroke-width="4"/>
+      <path d="M282 155 Q325 115 308 68 Q268 98 248 145 Z" fill="#fff8e1" stroke="#d7ccc8" stroke-width="4"/>
+      <ellipse cx="92" cy="225" rx="24" ry="34" fill="#1565c0"/>
+      <ellipse cx="308" cy="225" rx="24" ry="34" fill="#1565c0"/>
+      <ellipse cx="200" cy="230" rx="92" ry="100" fill="#1e88e5"/>
+      <ellipse cx="200" cy="230" rx="92" ry="100" fill="url(#shine)" opacity="0.25"/>
+      <defs>
+        <radialGradient id="shine" cx="35%" cy="25%" r="80%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="165" cy="205" r="15" fill="#ffffff"/>
+      <circle cx="235" cy="205" r="15" fill="#ffffff"/>
+      <circle cx="167" cy="207" r="6.5" fill="#202020"/>
+      <circle cx="233" cy="207" r="6.5" fill="#202020"/>
+      <ellipse cx="200" cy="282" rx="54" ry="38" fill="#90caf9"/>
+      <ellipse cx="182" cy="276" rx="7" ry="9" fill="#1565c0"/>
+      <ellipse cx="218" cy="276" rx="7" ry="9" fill="#1565c0"/>
+      <path d="M186 300 Q200 310 214 300" stroke="#1565c0" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="200" cy="322" r="13" fill="none" stroke="#ffd54f" stroke-width="6"/>
+    </svg>
+  </div>
+  <div id="piano-wrap">
+    <div id="piano"></div>
+  </div>
+
+<script>
+const NOTES = [
+  { name: 'C',  freq: 261.63, black: false, key: 'a' },
+  { name: 'C#', freq: 277.18, black: true,  key: 'w' },
+  { name: 'D',  freq: 293.66, black: false, key: 's' },
+  { name: 'D#', freq: 311.13, black: true,  key: 'e' },
+  { name: 'E',  freq: 329.63, black: false, key: 'd' },
+  { name: 'F',  freq: 349.23, black: false, key: 'f' },
+  { name: 'F#', freq: 369.99, black: true,  key: 't' },
+  { name: 'G',  freq: 392.00, black: false, key: 'g' },
+  { name: 'G#', freq: 415.30, black: true,  key: 'y' },
+  { name: 'A',  freq: 440.00, black: false, key: 'h' },
+  { name: 'A#', freq: 466.16, black: true,  key: 'u' },
+  { name: 'B',  freq: 493.88, black: false, key: 'j' },
+  { name: 'C',  freq: 523.25, black: false, key: 'k' }
+];
+const WHITE_COUNT = NOTES.filter(n => !n.black).length;
+
+let actx = null, master = null;
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain();
+  master.gain.value = 0.6;
+  master.connect(actx.destination);
+}
+
+function playPiano(freq) {
+  initAudio();
+  const t = actx.currentTime;
+  [[1, 'triangle', 0.22, 1.4], [2, 'sine', 0.07, 0.8], [3, 'sine', 0.025, 0.5]].forEach(([h, type, vol, dur]) => {
+    const osc = actx.createOscillator();
+    const g = actx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq * h;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(master);
+    osc.start(t); osc.stop(t + dur + 0.1);
+  });
+}
+
+let voicesReady = false;
+function loadVoices() {
+  const v = speechSynthesis.getVoices();
+  if (v.length > 0) voicesReady = true;
+}
+if ('speechSynthesis' in window) {
+  loadVoices();
+  speechSynthesis.addEventListener('voiceschanged', loadVoices);
+}
+
+function sayAlloPapaPoule(pitch) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance('allo papa poule');
+  u.lang = 'fr-FR';
+  u.pitch = pitch;
+  u.rate = 1.15;
+  const fr = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('fr'));
+  if (fr) u.voice = fr;
+  speechSynthesis.speak(u);
+}
+
+const noteBubble = document.getElementById('speech-note');
+let bubbleTimer = null;
+function showBubble(text) {
+  noteBubble.textContent = text;
+  noteBubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => noteBubble.classList.remove('show'), 1400);
+}
+
+function pressKey(index, el) {
+  const note = NOTES[index];
+  const pitch = 0.5 + (index / (NOTES.length - 1)) * 1.4;
+  playPiano(note.freq);
+  sayAlloPapaPoule(pitch);
+  showBubble('🎤 « allo papa poule » — ton ' + pitch.toFixed(1));
+  if (el) {
+    el.classList.add('pressed');
+    setTimeout(() => el.classList.remove('pressed'), 160);
+  }
+}
+
+const pianoEl = document.getElementById('piano');
+const keyEls = [];
+let whiteSeen = 0;
+NOTES.forEach((note, i) => {
+  const el = document.createElement('div');
+  el.className = note.black ? 'black' : 'white';
+  if (note.black) {
+    const blackW = (100 / WHITE_COUNT) * 0.62;
+    el.style.width = blackW + '%';
+    el.style.left = (whiteSeen * (100 / WHITE_COUNT) - blackW / 2) + '%';
+  } else {
+    whiteSeen++;
+  }
+  const label = document.createElement('span');
+  label.className = 'label';
+  label.textContent = note.name + ' · ' + note.key.toUpperCase();
+  el.appendChild(label);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); pressKey(i, el); });
+  pianoEl.appendChild(el);
+  keyEls.push(el);
+});
+
+window.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const i = NOTES.findIndex(n => n.key === e.key.toLowerCase());
+  if (i >= 0) pressKey(i, keyEls[i]);
+});
+</script>
+</body>
+</html>
