@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Le Psy Chevalier de la Force 🧠⚔️</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; font-family: 'Courier New', monospace; }
+  #bg {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 50% 40%, rgba(123, 31, 162, 0.18) 0%, transparent 60%),
+                linear-gradient(180deg, #0a0618 0%, #150a2e 60%, #1d1038 100%);
+  }
+  #brain-bg {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: min(80vmin, 620px); opacity: 0.12; pointer-events: none;
+  }
+  #game { position: fixed; inset: 0; touch-action: none; cursor: none; }
+  #hud {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 6;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    color: #fff; font-size: 13px; pointer-events: none;
+  }
+  #hud .score { background: rgba(21, 10, 46, 0.85); border: 1px solid #7b1fa2; border-radius: 14px; padding: 6px 12px; }
+  #hud .buttons { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
+  .cos-btn {
+    background: #1a1033; color: #e1d5ff; border: 2px solid #7b1fa2;
+    border-radius: 16px; padding: 6px 10px; font-family: inherit; font-size: 12px; cursor: pointer;
+  }
+  .cos-btn.active { background: #7b1fa2; color: #fff; }
+  #doc-wrap {
+    position: fixed; bottom: 10px; left: 10px; z-index: 6;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+  #doc { width: 110px; filter: drop-shadow(0 0 16px rgba(179, 157, 219, 0.4)); }
+  #doc-bubble {
+    max-width: 200px; background: rgba(255, 255, 255, 0.95); color: #37474f;
+    border-radius: 14px; padding: 8px 12px; font-size: 12px; font-weight: bold;
+    opacity: 0; transition: opacity 0.4s; text-align: center;
+  }
+  #doc-bubble.show { opacity: 1; }
+  #hint {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 5;
+    color: rgba(255,255,255,0.55); font-size: 12px; text-align: center; pointer-events: none;
+    animation: pulseHint 3s ease-in-out infinite; white-space: nowrap;
+  }
+  @keyframes pulseHint { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.85; } }
+</style>
+</head>
+<body>
+  <div id="bg"></div>
+  <svg id="brain-bg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+    <g fill="none" stroke="#b39ddb" stroke-width="3">
+      <ellipse cx="200" cy="150" rx="150" ry="110"/>
+      <path d="M80 150 Q140 90 200 150 T320 150"/>
+      <path d="M100 100 Q160 60 200 110 T300 100"/>
+      <path d="M100 200 Q160 160 200 210 T300 200"/>
+      <path d="M200 40 L200 260 M60 150 L340 150" stroke-dasharray="6 10"/>
+      <circle cx="140" cy="110" r="10"/><circle cx="260" cy="110" r="10"/>
+      <circle cx="140" cy="200" r="10"/><circle cx="260" cy="200" r="10"/>
+      <circle cx="200" cy="150" r="12"/>
+      <path d="M140 110 L200 150 L260 110 M140 200 L200 150 L260 200"/>
+    </g>
+  </svg>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <span class="score" id="score">🧠 tranchées : 0</span>
+    <span class="score" id="combo">🔥 combo : 0</span>
+    <span class="score" id="good">😇 bons touchés : 0</span>
+    <span class="buttons">
+      <button class="cos-btn" id="btn-music">🎵 Force</button>
+      <button class="cos-btn active" id="btn-voice">🔊 Voix</button>
+    </span>
+  </div>
+  <div id="doc-wrap">
+    <div id="doc-bubble"></div>
+    <svg id="doc" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+      <path d="M58 232 L68 152 Q100 132 132 152 L142 232 Z" fill="#37474f"/>
+      <rect x="88" y="140" width="24" height="18" fill="#ffffff"/>
+      <rect x="94" y="140" width="12" height="18" fill="#212121"/>
+      <ellipse cx="55" cy="100" rx="8" ry="12" fill="#ffcc80"/>
+      <ellipse cx="145" cy="100" rx="8" ry="12" fill="#ffcc80"/>
+      <ellipse cx="100" cy="95" rx="45" ry="48" fill="#ffcc80"/>
+      <path d="M58 78 Q100 12 142 78 Q100 52 58 78" fill="#4e342e"/>
+      <rect x="96" y="26" width="8" height="26" fill="#ffd54f"/>
+      <rect x="87" y="35" width="26" height="8" fill="#ffd54f"/>
+      <circle cx="80" cy="95" r="14" fill="rgba(255,255,255,0.25)" stroke="#212121" stroke-width="4"/>
+      <circle cx="120" cy="95" r="14" fill="rgba(255,255,255,0.25)" stroke="#212121" stroke-width="4"/>
+      <line x1="94" y1="95" x2="106" y2="95" stroke="#212121" stroke-width="4"/>
+      <circle cx="80" cy="95" r="5" fill="#202020"/>
+      <circle cx="120" cy="95" r="5" fill="#202020"/>
+      <path d="M64 76 Q80 68 94 76" stroke="#6d4c41" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M106 74 Q120 66 136 76" stroke="#6d4c41" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="100" cy="118" rx="10" ry="14" fill="#ffb74d"/>
+      <path d="M100 136 Q80 126 64 139 Q82 150 100 141 Q118 150 136 139 Q120 126 100 136" fill="#eceff1"/>
+      <path d="M88 154 Q100 162 112 154" stroke="#8d6e63" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div id="hint">bougez la souris / votre doigt : le sabre tranche les neurones ROUGES qui font la tête. Épargnez les bleus souriants !</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let actx = null, master = null, delayNode = null;
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain();
+  master.gain.value = 0.6;
+  master.connect(actx.destination);
+  delayNode = actx.createDelay(1.5);
+  delayNode.delayTime.value = 0.4;
+  const feedback = actx.createGain();
+  feedback.gain.value = 0.35;
+  delayNode.connect(feedback);
+  feedback.connect(delayNode);
+  const wet = actx.createGain();
+  wet.gain.value = 0.3;
+  delayNode.connect(wet);
+  wet.connect(master);
+}
+
+function makePad(freqs, vol) {
+  const nodes = [];
+  freqs.forEach(f => {
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.value = 0;
+    g.gain.linearRampToValueAtTime(vol, actx.currentTime + 2);
+    o.connect(g);
+    g.connect(master);
+    o.start();
+    nodes.push({ o, g });
+  });
+  return nodes;
+}
+function stopPad(nodes) {
+  nodes.forEach(n => {
+    n.g.gain.linearRampToValueAtTime(0, actx.currentTime + 0.8);
+    setTimeout(() => { try { n.o.stop(); } catch (e) {} }, 1000);
+  });
+}
+function harpNote(freq, vol, dur) {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = 'triangle';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(master);
+  g.connect(delayNode);
+  o.start(t);
+  o.stop(t + dur + 0.1);
+}
+
+let musicOn = false;
+let musicTimer = null;
+let padNodes = [];
+const FORCE_SCALE = [196, 220, 261.63, 293.66, 329.63, 392];
+function arpTickForce() {
+  if (!musicOn) return;
+  harpNote(FORCE_SCALE[Math.floor(Math.random() * FORCE_SCALE.length)], 0.05, 3);
+  musicTimer = setTimeout(arpTickForce, 900 + Math.random() * 1200);
+}
+document.getElementById('btn-music').addEventListener('click', e => {
+  initAudio();
+  musicOn = !musicOn;
+  e.currentTarget.classList.toggle('active', musicOn);
+  if (musicOn) { padNodes = makePad([98, 146.83, 196], 0.016); arpTickForce(); }
+  else { clearTimeout(musicTimer); stopPad(padNodes); padNodes = []; }
+});
+
+function laserSound() {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  const f = actx.createBiquadFilter();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(1400, t);
+  o.frequency.exponentialRampToValueAtTime(180, t + 0.18);
+  f.type = 'lowpass';
+  f.frequency.value = 2400;
+  g.gain.setValueAtTime(0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  o.connect(f); f.connect(g); g.connect(master);
+  o.start(t); o.stop(t + 0.25);
+}
+function oopsSound() {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(320, t);
+  o.frequency.exponentialRampToValueAtTime(160, t + 0.3);
+  g.gain.setValueAtTime(0.08, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + 0.4);
+}
+
+const QUOTES = [
+  "Que la Force et le Seigneur soient avec toi.",
+  "Je médite... et je tranche.",
+  "Ton mauvaise neurone n'a qu'à bien se tenir.",
+  "Paix à ton esprit, et au sabre aussi.",
+  "Je pardonne... mais pas à tes neurones.",
+  "Alleluia... et zip, tranché !",
+  "La Force est avec moi, et mon café aussi."
+];
+let voiceOn = true;
+const docBubble = document.getElementById('doc-bubble');
+let docBubbleTimer = null;
+function showDocBubble(text, duration) {
+  docBubble.textContent = text;
+  docBubble.classList.add('show');
+  clearTimeout(docBubbleTimer);
+  docBubbleTimer = setTimeout(() => docBubble.classList.remove('show'), duration || 4500);
+}
+function speakQuote(q) {
+  if (!voiceOn || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(q);
+  u.lang = 'fr-FR';
+  u.pitch = 0.9;
+  u.rate = 1.05;
+  const fr = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('fr'));
+  if (fr) u.voice = fr;
+  speechSynthesis.speak(u);
+}
+function scheduleQuote() {
+  setTimeout(() => {
+    const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+    showDocBubble(q);
+    speakQuote(q);
+    scheduleQuote();
+  }, 10000 + Math.random() * 7000);
+}
+setTimeout(() => {
+  showDocBubble(QUOTES[0], 6000);
+  speakQuote(QUOTES[0]);
+  scheduleQuote();
+}, 1800);
+document.getElementById('btn-voice').addEventListener('click', e => {
+  voiceOn = !voiceOn;
+  e.currentTarget.classList.toggle('active', voiceOn);
+  if (!voiceOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+});
+
+const stats = { killed: 0, combo: 0, comboTimer: null, goodHit: 0 };
+function updateHud() {
+  document.getElementById('score').textContent = '🧠 tranchées : ' + stats.killed;
+  document.getElementById('combo').textContent = '🔥 combo : ' + stats.combo;
+  document.getElementById('good').textContent = '😇 bons touchés : ' + stats.goodHit;
+}
+
+const neurons = [];
+function spawnNeuron(bad) {
+  return {
+    x: 60 + Math.random() * (W - 120),
+    y: 80 + Math.random() * (H - 200),
+    vx: (Math.random() - 0.5) * 1.2,
+    vy: (Math.random() - 0.5) * 1.2,
+    r: 13 + Math.random() * 5,
+    bad,
+    phase: Math.random() * 6.28,
+    dead: false,
+    confused: 0
+  };
+}
+function resetNeurons() {
+  neurons.length = 0;
+  for (let i = 0; i < 14; i++) neurons.push(spawnNeuron(i < 8));
+}
+resetNeurons();
+
+const particles = [];
+let flashAlpha = 0;
+
+function burst(x, y, color) {
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * 6.28;
+    const sp = 1 + Math.random() * 3;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: 1, color, size: 2 + Math.random() * 3
+    });
+  }
+}
+
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  let t = len2 === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function sliceNeuron(n) {
+  if (n.dead) return;
+  if (n.bad) {
+    n.dead = true;
+    stats.killed++;
+    stats.combo++;
+    clearTimeout(stats.comboTimer);
+    stats.comboTimer = setTimeout(() => { stats.combo = 0; updateHud(); }, 1600);
+    burst(n.x, n.y, '#ef5350');
+    laserSound();
+    updateHud();
+    setTimeout(() => {
+      const fresh = spawnNeuron(true);
+      n.x = fresh.x; n.y = fresh.y; n.vx = fresh.vx; n.vy = fresh.vy;
+      n.dead = false;
+    }, 1400);
+    if (stats.killed % 10 === 0) {
+      showDocBubble(stats.killed + ' neurones tranchés ! Que la Force soit avec toi.', 5000);
+    }
+  } else {
+    stats.goodHit++;
+    n.confused = 2.5;
+    flashAlpha = 1;
+    oopsSound();
+    updateHud();
+  }
+}
+
+const sabre = { x: -100, y: -100, px: -100, py: -100, angle: -Math.PI / 2, active: false };
+function angleLerp(a, b, t) {
+  let d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return a + d * t;
+}
+
+function onPointerMove(x, y) {
+  initAudio();
+  if (!sabre.active) {
+    sabre.x = x; sabre.y = y;
+    sabre.px = x; sabre.py = y;
+    sabre.active = true;
+    return;
+  }
+  sabre.px = sabre.x;
+  sabre.py = sabre.y;
+  sabre.x = x;
+  sabre.y = y;
+  const dx = x - sabre.px, dy = y - sabre.py;
+  if (Math.hypot(dx, dy) > 2) {
+    sabre.angle = angleLerp(sabre.angle, Math.atan2(dy, dx), 0.4);
+  }
+  neurons.forEach(n => {
+    if (n.dead) return;
+    if (distToSegment(n.x, n.y, sabre.px, sabre.py, x, y) < n.r + 8) sliceNeuron(n);
+  });
+}
+canvas.addEventListener('pointermove', e => onPointerMove(e.clientX, e.clientY));
+canvas.addEventListener('pointerdown', e => {
+  sabre.active = false;
+  onPointerMove(e.clientX, e.clientY);
+  neurons.forEach(n => {
+    if (!n.dead && Math.hypot(n.x - e.clientX, n.y - e.clientY) < n.r + 10) sliceNeuron(n);
+  });
+});
+
+function drawNeuron(n) {
+  ctx.save();
+  ctx.translate(n.x, n.y);
+  if (n.confused > 0) ctx.rotate(Math.sin(n.confused * 8) * 0.4);
+  const col = n.bad ? 'rgba(255,120,120,0.55)' : 'rgba(120,200,255,0.55)';
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * 6.28 + n.phase;
+    const ext = n.r + 6 + Math.sin(n.phase * 2 + i) * 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * n.r, Math.sin(a) * n.r);
+    ctx.lineTo(Math.cos(a) * ext, Math.sin(a) * ext);
+    ctx.stroke();
+  }
+  ctx.fillStyle = n.bad ? '#e53935' : '#43a5f5';
+  ctx.beginPath();
+  ctx.arc(0, 0, n.r, 0, 6.28);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(-n.r * 0.35, -n.r * 0.25, 1.8, 0, 6.28); ctx.fill();
+  ctx.beginPath(); ctx.arc(n.r * 0.35, -n.r * 0.25, 1.8, 0, 6.28); ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  if (n.bad) ctx.arc(0, n.r * 0.65, n.r * 0.4, 1.15 * Math.PI, 1.85 * Math.PI);
+  else ctx.arc(0, n.r * 0.2, n.r * 0.45, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSabre() {
+  if (!sabre.active) return;
+  const len = 84;
+  const dx = Math.cos(sabre.angle) * len / 2;
+  const dy = Math.sin(sabre.angle) * len / 2;
+  const x1 = sabre.x - dx, y1 = sabre.y - dy;
+  const x2 = sabre.x + dx, y2 = sabre.y + dy;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(179,157,219,0.3)';
+  ctx.lineWidth = 16;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(179,157,219,0.75)';
+  ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.restore();
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+  neurons.forEach(n => {
+    if (n.dead) return;
+    n.phase += 0.03;
+    if (n.confused > 0) n.confused -= 0.016;
+    n.x += n.vx;
+    n.y += n.vy;
+    if (n.x < 30 || n.x > W - 30) n.vx *= -1;
+    if (n.y < 60 || n.y > H - 60) n.vy *= -1;
+    drawNeuron(n);
+  });
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.life -= 0.02;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, 6.28);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (flashAlpha > 0) {
+    ctx.fillStyle = 'rgba(229,57,53,' + (flashAlpha * 0.12) + ')';
+    ctx.fillRect(0, 0, W, H);
+    flashAlpha -= 0.04;
+  }
+  drawSabre();
+  requestAnimationFrame(animate);
+}
+animate();
+
+document.addEventListener('click', function once() {
+  initAudio();
+  document.removeEventListener('click', once);
+}, { once: true });
+</script>
+</body>
+</html>
