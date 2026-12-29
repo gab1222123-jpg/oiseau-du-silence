@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Allo Tabarnouche 🤶🌌 Gouache Cosmique</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; font-family: 'Courier New', monospace; }
+  .space-bg {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 20% 30%, rgba(123, 31, 162, 0.25) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 60%, rgba(25, 118, 210, 0.2) 0%, transparent 50%),
+                linear-gradient(180deg, #05030f 0%, #0d0a24 60%, #141033 100%);
+  }
+  .star {
+    position: fixed; width: 3px; height: 3px; background: #fff; border-radius: 50%;
+    animation: twinkle var(--d) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: 0.1; } to { opacity: 1; } }
+  .screen { position: fixed; inset: 0; }
+  #santa-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 2; }
+  #santa-title { color: #fff; text-align: center; font-size: clamp(16px, 4vw, 26px); font-weight: bold; letter-spacing: 2px; text-shadow: 0 0 14px rgba(255,255,255,0.35); }
+  #santa-title small { display: block; margin-top: 6px; font-size: 0.55em; font-weight: normal; color: #b39ddb; }
+  #santa { height: min(55%, 380px); cursor: pointer; animation: bob 3s ease-in-out infinite; filter: drop-shadow(0 0 24px rgba(255, 235, 200, 0.25)); }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(2deg); } }
+  #santa.hoho { animation: hoho 0.5s ease-in-out 3; }
+  @keyframes hoho { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.12) rotate(-4deg); } 60% { transform: scale(1.12) rotate(4deg); } }
+  #santa-hint { color: #ffe9a0; font-size: 14px; animation: pulseHint 2s ease-in-out infinite; }
+  @keyframes pulseHint { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+  #paint-screen { display: none; z-index: 2; }
+  #paint-screen.active { display: block; }
+  #paint { position: fixed; inset: 0; touch-action: none; cursor: crosshair; }
+  #paint-hud {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 6;
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  }
+  .cos-btn {
+    background: #1a1033; color: #e1d5ff; border: 2px solid #7b1fa2;
+    border-radius: 18px; padding: 7px 12px; font-family: inherit; font-size: 12px;
+    cursor: pointer;
+  }
+  .cos-btn.active { background: #7b1fa2; color: #fff; box-shadow: 0 0 12px rgba(123, 31, 162, 0.8); }
+  #paint-title {
+    position: fixed; top: 56px; left: 0; right: 0; text-align: center; z-index: 5;
+    color: rgba(255,255,255,0.6); font-size: 12px; letter-spacing: 3px; pointer-events: none;
+  }
+  #toolbar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 6;
+    background: rgba(13, 10, 36, 0.95); border-top: 2px solid #7b1fa2;
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  #tools, #palette { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .swatch {
+    width: 30px; height: 30px; cursor: pointer; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.25);
+  }
+  .swatch.selected { outline: 3px solid #ffe9a0; outline-offset: 2px; }
+  #bubble {
+    position: fixed; top: 20%; left: 50%; transform: translateX(-50%);
+    background: rgba(123, 31, 162, 0.92); color: #fff;
+    padding: 10px 20px; border-radius: 24px; font-size: 15px; font-weight: bold;
+    opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 8; text-align: center;
+  }
+  #bubble.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="space-bg"></div>
+
+  <div id="santa-screen" class="screen">
+    <div id="santa-title">🤶 LE PÈRE NOËL DE L'ESPACE 🤶<small>cliquez sur lui, il a quelque chose à vous dire</small></div>
+    <svg id="santa" viewBox="0 0 300 360" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="150" cy="305" rx="80" ry="55" fill="#c62828"/>
+      <rect x="70" y="292" width="160" height="20" fill="#212121"/>
+      <rect x="135" y="289" width="30" height="26" fill="#ffd54f" stroke="#f9a825" stroke-width="3"/>
+      <ellipse cx="72" cy="298" rx="20" ry="34" fill="#c62828" transform="rotate(20 72 298)"/>
+      <ellipse cx="228" cy="298" rx="20" ry="34" fill="#c62828" transform="rotate(-20 228 298)"/>
+      <circle cx="58" cy="322" r="14" fill="#ffffff"/>
+      <circle cx="242" cy="322" r="14" fill="#ffffff"/>
+      <g fill="#ffffff">
+        <circle cx="150" cy="218" r="55"/>
+        <circle cx="105" cy="202" r="35"/>
+        <circle cx="195" cy="202" r="35"/>
+        <circle cx="150" cy="252" r="40"/>
+      </g>
+      <ellipse cx="150" cy="160" rx="55" ry="50" fill="#ffcc80"/>
+      <circle cx="115" cy="176" r="10" fill="#ff8a80" opacity="0.6"/>
+      <circle cx="185" cy="176" r="10" fill="#ff8a80" opacity="0.6"/>
+      <path d="M150 192 Q125 182 110 197 Q130 208 150 197 Q170 208 190 197 Q175 182 150 192" fill="#ffffff"/>
+      <circle cx="150" cy="172" r="12" fill="#ef5350"/>
+      <circle cx="130" cy="150" r="7" fill="#202020"/>
+      <circle cx="170" cy="150" r="7" fill="#202020"/>
+      <path d="M116 134 Q130 126 144 134" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M156 134 Q170 126 184 134" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M95 116 Q150 18 218 68 Q234 84 222 106 Q150 58 100 132 Z" fill="#c62828"/>
+      <ellipse cx="150" cy="112" rx="62" ry="18" fill="#ffffff"/>
+      <circle cx="224" cy="70" r="20" fill="#ffffff"/>
+    </svg>
+    <div id="santa-hint">👆 cliquez sur le Père Noël !</div>
+  </div>
+
+  <div id="paint-screen" class="screen">
+    <canvas id="paint"></canvas>
+    <div id="paint-hud">
+      <button class="cos-btn amb-btn" id="btn-sonar">🛰️ Astronomie</button>
+      <button class="cos-btn amb-btn" id="btn-arp">✨ Astrologie</button>
+      <button class="cos-btn amb-btn" id="btn-astral">🌌 Astrale</button>
+      <button class="cos-btn" id="btn-santa">🤶 Père Noël</button>
+    </div>
+    <div id="paint-title">🎨 GOUACHE COSMIQUE · peignez les nébuleuses, chaque couleur joue une note astrale 🎨</div>
+    <div id="toolbar">
+      <div id="tools">
+        <button class="cos-btn tool active" data-tool="brush" data-size="4">✏️</button>
+        <button class="cos-btn tool" data-tool="brush" data-size="8">🖍️</button>
+        <button class="cos-btn tool" data-tool="brush" data-size="16">🖌️</button>
+        <button class="cos-btn tool" data-tool="eraser" data-size="16">🧽</button>
+        <button class="cos-btn" id="btn-clear">🗑 Effacer</button>
+      </div>
+      <div id="palette"></div>
+    </div>
+  </div>
+
+  <div id="bubble"></div>
+
+<script>
+const spaceBg = document.querySelector('.space-bg');
+for (let i = 0; i < 110; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  s.style.left = Math.random() * 100 + '%';
+  s.style.top = Math.random() * 100 + '%';
+  s.style.setProperty('--d', (0.5 + Math.random() * 2.5) + 's');
+  s.style.animationDelay = (-Math.random() * 3) + 's';
+  if (Math.random() > 0.9) { s.style.width = '4px'; s.style.height = '4px'; }
+  spaceBg.appendChild(s);
+}
+
+let actx = null, master = null, delayNode = null;
+const SCALE = [130.81, 196.00, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain();
+  master.gain.value = 0.6;
+  master.connect(actx.destination);
+  delayNode = actx.createDelay(1.5);
+  delayNode.delayTime.value = 0.45;
+  const feedback = actx.createGain();
+  feedback.gain.value = 0.4;
+  delayNode.connect(feedback);
+  feedback.connect(delayNode);
+  const wet = actx.createGain();
+  wet.gain.value = 0.35;
+  delayNode.connect(wet);
+  wet.connect(master);
+}
+
+function saySanta() {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance("Allo tabarnouche, veux-tu d'la gouache ?");
+  u.lang = 'fr-FR';
+  u.pitch = 0.7;
+  u.rate = 1.0;
+  const fr = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('fr'));
+  if (fr) u.voice = fr;
+  speechSynthesis.speak(u);
+}
+
+const bubble = document.getElementById('bubble');
+let bubbleTimer = null;
+function showBubble(text, duration) {
+  bubble.textContent = text;
+  bubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => bubble.classList.remove('show'), duration || 3000);
+}
+
+const santaScreen = document.getElementById('santa-screen');
+const paintScreen = document.getElementById('paint-screen');
+const santaEl = document.getElementById('santa');
+let switching = false;
+
+santaEl.addEventListener('click', () => {
+  initAudio();
+  saySanta();
+  showBubble('🤶 « Allo tabarnouche, veux-tu d\'la gouache ? »', 3500);
+  santaEl.classList.remove('hoho');
+  void santaEl.offsetWidth;
+  santaEl.classList.add('hoho');
+  if (!switching) {
+    switching = true;
+    setTimeout(() => {
+      showScreen('paint');
+      switching = false;
+    }, 4000);
+  }
+});
+
+function showScreen(name) {
+  if (name === 'paint') {
+    santaScreen.style.display = 'none';
+    paintScreen.classList.add('active');
+    resizePaint();
+  } else {
+    stopAllAmbiences();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    paintScreen.classList.remove('active');
+    santaScreen.style.display = 'flex';
+  }
+}
+
+document.getElementById('btn-santa').addEventListener('click', () => showScreen('santa'));
+
+function makePad(freqs, vol) {
+  const nodes = [];
+  freqs.forEach(f => {
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.value = 0;
+    g.gain.linearRampToValueAtTime(vol, actx.currentTime + 2);
+    o.connect(g);
+    g.connect(master);
+    o.start();
+    nodes.push({ o, g });
+  });
+  return nodes;
+}
+
+function stopPad(nodes) {
+  nodes.forEach(n => {
+    n.g.gain.linearRampToValueAtTime(0, actx.currentTime + 0.8);
+    setTimeout(() => { try { n.o.stop(); } catch (e) {} }, 1000);
+  });
+}
+
+function harpNote(freq, vol, dur) {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = 'triangle';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(master);
+  g.connect(delayNode);
+  o.start(t);
+  o.stop(t + dur + 0.1);
+}
+
+const amb = {
+  sonar: { on: false, timer: null, pad: [] },
+  arp: { on: false, timer: null, pad: [] },
+  astral: { on: false, timer: null, pad: [] }
+};
+
+function sonarBip() {
+  if (!amb.sonar.on) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = 'sine';
+  o.frequency.value = 880;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+  o.connect(g);
+  g.connect(master);
+  g.connect(delayNode);
+  o.start(t);
+  o.stop(t + 1.5);
+  amb.sonar.timer = setTimeout(sonarBip, 2400);
+}
+
+function arpTick() {
+  if (!amb.arp.on) return;
+  harpNote(SCALE[2 + Math.floor(Math.random() * 8)], 0.06, 2.6);
+  if (Math.random() > 0.5) harpNote(SCALE[2 + Math.floor(Math.random() * 8)] * 2, 0.025, 1.8);
+  amb.arp.timer = setTimeout(arpTick, 700 + Math.random() * 900);
+}
+
+function astralTick() {
+  if (!amb.astral.on) return;
+  harpNote(SCALE[5 + Math.floor(Math.random() * 6)] * 2, 0.035, 3.5);
+  amb.astral.timer = setTimeout(astralTick, 1300 + Math.random() * 1900);
+}
+
+function toggleAmb(name, btn) {
+  initAudio();
+  const a = amb[name];
+  a.on = !a.on;
+  btn.classList.toggle('active', a.on);
+  if (a.on) {
+    if (name === 'sonar') { a.pad = makePad([65.41], 0.025); sonarBip(); }
+    if (name === 'arp') { a.pad = makePad([130.81, 164.81, 196.00, 246.94], 0.012); arpTick(); }
+    if (name === 'astral') { a.pad = makePad([220, 329.63], 0.014); astralTick(); }
+  } else {
+    clearTimeout(a.timer);
+    stopPad(a.pad);
+    a.pad = [];
+  }
+}
+
+function stopAllAmbiences() {
+  Object.keys(amb).forEach(k => {
+    amb[k].on = false;
+    clearTimeout(amb[k].timer);
+    if (actx && amb[k].pad.length) stopPad(amb[k].pad);
+    amb[k].pad = [];
+  });
+  document.querySelectorAll('.amb-btn').forEach(b => b.classList.remove('active'));
+}
+
+document.getElementById('btn-sonar').addEventListener('click', e => toggleAmb('sonar', e.currentTarget));
+document.getElementById('btn-arp').addEventListener('click', e => toggleAmb('arp', e.currentTarget));
+document.getElementById('btn-astral').addEventListener('click', e => toggleAmb('astral', e.currentTarget));
+
+const COLORS = ['#ff5252', '#ff8a65', '#ffd54f', '#aed581', '#4dd0e1', '#64b5f6', '#9575cd', '#f06292', '#fff9c4', '#b0bec5', '#f48fb1', '#212121'];
+let currentColor = COLORS[5];
+let currentColorIndex = 5;
+let currentTool = 'brush';
+let brushSize = 4;
+
+const paletteEl = document.getElementById('palette');
+COLORS.forEach((c, i) => {
+  const sw = document.createElement('div');
+  sw.className = 'swatch' + (i === 5 ? ' selected' : '');
+  sw.style.background = c;
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+    sw.classList.add('selected');
+    currentColor = c;
+    currentColorIndex = i;
+    if (currentTool === 'eraser') setTool('brush', 4);
+    paintNote(i, 4);
+  });
+  paletteEl.appendChild(sw);
+});
+
+let lastNoteTime = 0;
+function paintNote(colorIndex, size) {
+  initAudio();
+  const now = performance.now();
+  if (now - lastNoteTime < 120) return;
+  lastNoteTime = now;
+  const t = actx.currentTime;
+  const f = SCALE[colorIndex % SCALE.length] * (size >= 16 ? 0.5 : size >= 8 ? 0.75 : 1);
+  const o = actx.createOscillator();
+  const g = actx.createGain();
+  o.type = 'sine';
+  o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.1, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+  o.connect(g);
+  g.connect(master);
+  g.connect(delayNode);
+  o.start(t);
+  o.stop(t + 2);
+}
+
+const paintCanvas = document.getElementById('paint');
+const pctx = paintCanvas.getContext('2d');
+const PIXEL = 4;
+let painting = false;
+let lastPos = null;
+
+function resizePaint() {
+  paintCanvas.width = window.innerWidth;
+  paintCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', () => { if (paintScreen.classList.contains('active')) resizePaint(); });
+resizePaint();
+
+function setTool(tool, size) {
+  currentTool = tool;
+  brushSize = size;
+  document.querySelectorAll('.tool').forEach(b => {
+    b.classList.toggle('active', b.dataset.tool === tool && Number(b.dataset.size) === size);
+  });
+}
+document.querySelectorAll('.tool').forEach(b => {
+  b.addEventListener('click', () => setTool(b.dataset.tool, Number(b.dataset.size)));
+});
+document.getElementById('btn-clear').addEventListener('click', () => {
+  pctx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+  paintNote(0, 16);
+});
+
+function canvasPos(e) {
+  const r = paintCanvas.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: cx - r.left, y: cy - r.top };
+}
+
+function stamp(x, y) {
+  const gx = Math.floor(x / PIXEL) * PIXEL;
+  const gy = Math.floor(y / PIXEL) * PIXEL;
+  if (currentTool === 'eraser') {
+    pctx.clearRect(gx, gy, brushSize, brushSize);
+  } else {
+    pctx.fillStyle = currentColor;
+    pctx.fillRect(gx, gy, brushSize, brushSize);
+    paintNote(currentColorIndex, brushSize);
+  }
+}
+
+function paintLine(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dist = Math.max(Math.abs(dx), Math.abs(dy));
+  const steps = Math.max(1, Math.floor(dist / (PIXEL / 2)));
+  for (let i = 0; i <= steps; i++) {
+    stamp(a.x + dx * i / steps, a.y + dy * i / steps);
+  }
+}
+
+function startPaint(e) {
+  if (e.target.closest('#toolbar') || e.target.closest('#paint-hud')) return;
+  painting = true;
+  const p = canvasPos(e);
+  lastPos = p;
+  stamp(p.x, p.y);
+  e.preventDefault();
+}
+function movePaint(e) {
+  if (!painting) return;
+  const p = canvasPos(e);
+  paintLine(lastPos, p);
+  lastPos = p;
+  e.preventDefault();
+}
+function endPaint() { painting = false; lastPos = null; }
+
+paintCanvas.addEventListener('mousedown', startPaint);
+paintCanvas.addEventListener('mousemove', movePaint);
+window.addEventListener('mouseup', endPaint);
+paintCanvas.addEventListener('touchstart', startPaint, { passive: false });
+paintCanvas.addEventListener('touchmove', movePaint, { passive: false });
+window.addEventListener('touchend', endPaint);
+
+document.addEventListener('click', function once() {
+  initAudio();
+  document.removeEventListener('click', once);
+}, { once: true });
+</script>
+</body>
+</html>
