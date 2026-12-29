@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L'Oiseau qui Siffle le Silence 🕊️🌊</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a1a;
+    overflow: hidden;
+    font-family: 'Courier New', monospace;
+    cursor: crosshair;
+  }
+  #sky {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(180deg, #1a1a3a 0%, #2d2d5a 40%, #4a3a6a 70%, #6a4a7a 100%);
+  }
+  #sun {
+    position: fixed;
+    top: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff8e0 0%, #ffefc0 30%, rgba(255,240,200,0.3) 60%, transparent 70%);
+    filter: blur(2px);
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.7; transform: translateX(-50%) scale(1); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+  }
+  #clouds {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  .cloud {
+    position: absolute;
+    background: rgba(200, 200, 220, 0.08);
+    border-radius: 50%;
+    filter: blur(40px);
+    animation: drift linear infinite;
+  }
+  @keyframes drift {
+    from { transform: translateX(-30vw); }
+    to { transform: translateX(130vw); }
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  #ocean {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 45%;
+    pointer-events: none;
+  }
+  #ui {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    color: rgba(255,255,255,0.5);
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    pointer-events: none;
+    animation: fadeIn 3s ease-in;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  #title {
+    position: fixed;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.7);
+    font-size: 14px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    pointer-events: none;
+    animation: fadeIn 4s ease-in;
+    text-align: center;
+  }
+  #title small {
+    display: block;
+    margin-top: 8px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    opacity: 0.5;
+  }
+</style>
+</head>
+<body>
+  <div id="sky"></div>
+  <div id="sun"></div>
+  <div id="clouds"></div>
+  <canvas id="birds"></canvas>
+  <canvas id="ocean"></canvas>
+  <div id="title">
+    L'Oiseau qui Siffle le Silence
+    <small>cliquez pour semer des melodies</small>
+  </div>
+  <div id="ui">un oiseau · un océan · le chaos de votre âme</div>
+
+<script>
+// ============ CONFIG ============
+const BIRDS_COUNT = 5;
+const PIXEL = 4; // pixel art size
+const OCEAN_WAVES = 3;
+
+// ============ CLOUDS ============
+const cloudsContainer = document.getElementById('clouds');
+for (let i = 0; i < 6; i++) {
+  const cloud = document.createElement('div');
+  cloud.className = 'cloud';
+  const size = 200 + Math.random() * 300;
+  cloud.style.width = size + 'px';
+  cloud.style.height = (size * 0.4) + 'px';
+  cloud.style.top = (Math.random() * 60) + '%';
+  cloud.style.animationDuration = (60 + Math.random() * 60) + 's';
+  cloud.style.animationDelay = (-Math.random() * 60) + 's';
+  cloudsContainer.appendChild(cloud);
+}
+
+// ============ AUDIO ENGINE ============
+let audioCtx = null;
+let masterGain = null;
+const activeOscillators = [];
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.15;
+  masterGain.connect(audioCtx.destination);
+}
+
+function playNote(freq, duration = 2, type = 'sine') {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+  activeOscillators.push({ osc, gain });
+  // Pentatonic scale for harmony
+}
+
+// Pentatonic scale (C major pentatonic)
+const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+
+function randomNote() {
+  return SCALE[Math.floor(Math.random() * SCALE.length)];
+}
+
+// Ambient drone
+function startDrone() {
+  if (!audioCtx || activeOscillators.length > 0) return;
+  [130.81, 196.00].forEach(freq => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.value = 0.05;
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start();
+    activeOscillators.push({ osc, gain, isDrone: true });
+  });
+}
+
+// ============ BIRDS (Pixel Art) ============
+class Bird {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    this.x = Math.random() > 0.5 ? -50 : window.innerWidth + 50;
+    this.y = Math.random() * window.innerHeight * 0.6 + 50;
+    this.dir = this.x < 0 ? 1 : -1;
+    this.speed = 0.5 + Math.random() * 1.5;
+    this.flapPhase = Math.random() * Math.PI * 2;
+    this.color = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#a8e6cf', '#ff8b94'][Math.floor(Math.random() * 5)];
+    this.trail = [];
+    this.size = PIXEL * (2 + Math.floor(Math.random() * 2));
+  }
+  update() {
+    this.x += this.speed * this.dir;
+    this.flapPhase += 0.15;
+    // Add to trail
+    this.trail.push({ x: this.x, y: this.y, life: 1 });
+    if (this.trail.length > 30) this.trail.shift();
+    this.trail.forEach(p => p.life -= 0.02);
+    this.trail = this.trail.filter(p => p.life > 0);
+    // Wrap around
+    if ((this.dir === 1 && this.x > window.innerWidth + 100) ||
+        (this.dir === -1 && this.x < -100)) {
+      this.reset();
+    }
+  }
+  draw(ctx) {
+    // Draw trail (whistled silence)
+    this.trail.forEach((p, i) => {
+      if (i % 2 === 0) {
+        ctx.fillStyle = this.color + Math.floor(p.life * 100).toString(16).padStart(2, '0');
+        const s = PIXEL * p.life;
+        ctx.fillRect(p.x - s/2, p.y - s/2, s, s);
+      }
+    });
+    // Draw bird (simple pixel art shape)
+    const flap = Math.sin(this.flapPhase) * this.size * 0.3;
+    ctx.fillStyle = this.color;
+    const bx = Math.round(this.x / PIXEL) * PIXEL;
+    const by = Math.round(this.y / PIXEL) * PIXEL;
+    // Body
+    ctx.fillRect(bx - this.size/2, by - this.size/4, this.size, this.size/2);
+    // Wings
+    ctx.fillRect(bx - this.size/2, by - this.size/4 - flap, this.size/3, this.size/2 + flap);
+    ctx.fillRect(bx + this.size/6, by - this.size/4 - flap, this.size/3, this.size/2 + flap);
+    // Eye
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(bx + this.dir * this.size/4 - 1, by - this.size/8, 2, 2);
+  }
+}
+
+const birdsCanvas = document.getElementById('birds');
+const birdsCtx = birdsCanvas.getContext('2d');
+const birds = [];
+
+function initBirds() {
+  birdsCanvas.width = window.innerWidth;
+  birdsCanvas.height = window.innerHeight;
+  birds.length = 0;
+  for (let i = 0; i < BIRDS_COUNT; i++) {
+    birds.push(new Bird());
+  }
+}
+
+// ============ OCEAN (Melody Waves) ============
+class Wave {
+  constructor(yBase, amplitude, speed, color, phaseOffset = 0) {
+    this.yBase = yBase;
+    this.amplitude = amplitude;
+    this.speed = speed;
+    this.color = color;
+    this.phase = phaseOffset;
+    this.ripples = [];
+  }
+  update() {
+    this.phase += this.speed * 0.01;
+    this.ripples.forEach(r => {
+      r.radius += r.speed;
+      r.life -= 0.01;
+    });
+    this.ripples = this.ripples.filter(r => r.life > 0 && r.radius < window.innerWidth);
+  }
+  addRipple(x) {
+    this.ripples.push({ x, radius: 0, speed: 3 + Math.random() * 2, life: 1 });
+  }
+  draw(ctx) {
+    const height = window.innerHeight;
+    const width = window.innerWidth;
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 4) {
+      const y = this.yBase
+        + Math.sin(x * 0.005 + this.phase) * this.amplitude
+        + Math.sin(x * 0.002 + this.phase * 0.5) * this.amplitude * 0.5;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    const gradient = ctx.createLinearGradient(0, this.yBase - this.amplitude, 0, height);
+    gradient.addColorStop(0, this.color + '40');
+    gradient.addColorStop(1, this.color + '08');
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    // Draw ripples
+    this.ripples.forEach(r => {
+      ctx.beginPath();
+      ctx.arc(r.x, this.yBase, r.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = this.color + Math.floor(r.life * 80).toString(16).padStart(2, '0');
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+  }
+}
+
+const oceanCanvas = document.getElementById('ocean');
+const oceanCtx = oceanCanvas.getContext('2d');
+const waves = [];
+
+function initOcean() {
+  oceanCanvas.width = window.innerWidth;
+  oceanCanvas.height = window.innerHeight * 0.45;
+  waves.length = 0;
+  const colors = ['#4ecdc4', '#45b7d1', '#96ceb4'];
+  for (let i = 0; i < OCEAN_WAVES; i++) {
+    waves.push(new Wave(
+      oceanCanvas.height * (0.3 + i * 0.2),
+      20 + i * 10,
+      0.5 + i * 0.3,
+      colors[i],
+      i * Math.PI
+    ));
+  }
+}
+
+// ============ INTERACTION ============
+let mouseX = 0, mouseY = 0;
+
+document.addEventListener('mousemove', (e) => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+document.addEventListener('click', (e) => {
+  initAudio();
+  startDrone();
+  // Play a random note
+  playNote(randomNote(), 3, 'sine');
+  // Add ripples to all waves
+  waves.forEach(w => {
+    if (e.clientY > window.innerHeight * 0.55) {
+      w.addRipple(e.clientX);
+    }
+  });
+  // Scatter some birds away
+  birds.forEach(b => {
+    const dx = b.x - e.clientX;
+    const dy = b.y - e.clientY;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < 200) {
+      b.speed += 2;
+    }
+  });
+});
+
+// ============ MAIN LOOP ============
+function animate() {
+  // Clear canvases
+  birdsCtx.clearRect(0, 0, birdsCanvas.width, birdsCanvas.height);
+  oceanCtx.clearRect(0, 0, oceanCanvas.width, oceanCanvas.height);
+  
+  // Update & draw birds
+  birds.forEach(bird => {
+    bird.update();
+    bird.draw(birdsCtx);
+  });
+  
+  // Update & draw ocean
+  waves.forEach(wave => {
+    wave.update();
+    wave.draw(oceanCtx);
+  });
+  
+  requestAnimationFrame(animate);
+}
+
+// ============ RESIZE ============
+window.addEventListener('resize', () => {
+  initBirds();
+  initOcean();
+});
+
+// ============ START ============
+initBirds();
+initOcean();
+animate();
+
+// First interaction starts audio
+ document.addEventListener('click', function firstClick() {
+  initAudio();
+  startDrone();
+  document.removeEventListener('click', firstClick);
+}, { once: true });
+</script>
+</body>
+</html>
