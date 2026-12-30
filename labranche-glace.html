@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ti Nègue — Le morceau de glace</title>
+<style>
+  :root {
+    --night: #101a2e;
+    --deep: #17263e;
+    --panel: #223452;
+    --ice: #d9f2f4;
+    --ice-blue: #8fcbd5;
+    --cream: #fff3d6;
+    --orange: #ffb347;
+    --red: #ef6a67;
+    --green: #9bd49a;
+    --muted: #b9c8d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at 50% 0, #294463 0, var(--night) 62%, #090f1c 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #app { width: min(1080px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  .header-actions, .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+  .secondary, #sound-toggle, #listen-button {
+    color: var(--cream); background: #314968; border: 1px solid #66809d;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(42, 65, 96, .97), rgba(20, 32, 53, .97));
+    border: 1px solid #58718e; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 900px; margin: 4vh auto 0; }
+  .start-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 28px; align-items: center; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 66px); line-height: 1.02; margin: 14px 0 20px; }
+  h1 span { color: var(--ice-blue); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, .choice, #next-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, .choice:hover, #next-button:hover { filter: brightness(1.08); }
+  .portrait {
+    display: grid; place-items: center; min-height: 280px; border-radius: 22px;
+    background: linear-gradient(#8fc7e8, #d9edf2 58%, #6fa34f 58%);
+    border: 5px solid #171321; overflow: hidden;
+  }
+  .portrait svg { width: 90%; height: auto; }
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .progress { height: 10px; overflow: hidden; border-radius: 999px; background: #0c1728; margin-bottom: 14px; }
+  .progress span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--ice-blue), var(--orange)); transition: width .35s ease; }
+  .scene-shell { position: relative; overflow: hidden; border: 1px solid #66809d; border-radius: 24px; background: #8fc7e8; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+  #scene-art { display: block; width: 100%; height: auto; }
+  .scene-label { position: absolute; left: 16px; bottom: 14px; display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-radius: 14px; color: #fff; background: rgba(12,18,32,.82); backdrop-filter: blur(8px); }
+  .scene-label span { color: var(--orange); font-size: 12px; font-weight: 900; }
+  .scene-label strong { font-size: 14px; }
+  #helicopter, #rescue-lights, #fish, #nathalie { opacity: 0; transition: opacity .45s ease; }
+  #scene-art[data-stage="fishing"] #fish, #scene-art[data-stage="after"] #fish { opacity: 1; }
+  #scene-art[data-stage="shout"] #rescue-lights, #scene-art[data-stage="night"] #rescue-lights { opacity: 1; }
+  #scene-art[data-stage="rescue"] #helicopter, #scene-art[data-stage="landing"] #helicopter, #scene-art[data-stage="return"] #helicopter { opacity: 1; }
+  #scene-art[data-stage="landing"] #nathalie, #scene-art[data-stage="return"] #nathalie { opacity: 1; }
+  #scene-art[data-stage="after"] #helicopter { opacity: .25; }
+  #scene-art[data-stage="drift"] #ice-floe, #scene-art[data-stage="night"] #ice-floe { animation: drift 5s ease-in-out infinite alternate; }
+  #scene-art[data-stage="rescue"] #helicopter, #scene-art[data-stage="landing"] #helicopter, #scene-art[data-stage="return"] #helicopter { animation: hover 2.4s ease-in-out infinite alternate; }
+  #scene-art[data-stage="night"] .sky { fill: #111a38; }
+  #scene-art[data-stage="night"] .moon { fill: #d7e5ff; }
+  @keyframes drift { from { transform: translateX(-12px) rotate(-1deg); } to { transform: translateX(18px) rotate(1deg); } }
+  @keyframes hover { from { transform: translateY(-5px); } to { transform: translateY(7px); } }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #66809d; border-radius: 18px; background: rgba(12,18,32,.88); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  #listen-button { flex: 0 0 auto; padding: 9px 12px; font-size: 13px; }
+  .narration { color: var(--muted); line-height: 1.55; }
+  .choices { display: grid; gap: 10px; margin-top: 16px; }
+  .choice { width: 100%; text-align: left; border-radius: 14px; background: #34506f; color: #fff; box-shadow: none; }
+  .choice:hover { background: #42628a; }
+  .choice small { display: block; margin-top: 4px; color: #c9d8e8; font-weight: 400; }
+  .controls { justify-content: center; margin-top: 16px; }
+  #next-button[hidden] { display: none; }
+  .end-card { max-width: 760px; margin: 5vh auto 0; text-align: center; }
+  .end-card h1 { font-size: clamp(34px, 6vw, 58px); }
+  .end-quote { margin: 24px auto; padding: 20px; max-width: 620px; border: 1px solid var(--orange); border-radius: 18px; color: var(--orange); font-size: 22px; font-weight: 900; line-height: 1.4; }
+  footer { padding: 22px 0 4px; color: #8fa4bb; font-size: 12px; text-align: center; line-height: 1.5; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .start-grid { grid-template-columns: 1fr; }
+    .portrait { min-height: 220px; }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+    .scene-label { left: 10px; right: 10px; bottom: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>/</span> MONSIEUR LABRANCHE</div>
+    <div class="header-actions">
+      <button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix rapide</button>
+    </div>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="start-grid">
+          <div>
+            <div class="eyebrow">Récit interactif en ordre chronologique</div>
+            <h1>Le morceau<br><span>de glace</span></h1>
+            <p>Revisite l’histoire de Monsieur Labranche, alias Ti Nègue : la pêche, la dérive, les fusées, l’hélicoptère et le doré de la fin.</p>
+            <p>Choisis une action à chaque étape. La voix de Ti Nègue imite un vieux monsieur qui parle très vite.</p>
+            <button id="start-button" class="primary" type="button">Commencer le récit</button>
+            <p class="fine">Voix et sons générés par le navigateur. La qualité de la voix dépend des voix installées sur ton appareil.</p>
+          </div>
+          <div class="portrait" aria-label="Ti Nègue, vieux monsieur à la moustache noire et aux cheveux gris">
+            <svg viewBox="0 0 300 300" role="img" aria-label="Caricature de Ti Nègue">
+              <ellipse cx="150" cy="270" rx="92" ry="14" fill="#000" opacity=".22"/>
+              <path d="M76 154 Q54 208 82 254 L218 254 Q246 208 224 154 Z" fill="#315b8a"/>
+              <path d="M98 246 L72 278 M202 246 L228 278" stroke="#252a38" stroke-width="28" stroke-linecap="round"/>
+              <circle cx="150" cy="92" r="60" fill="#8d5524"/>
+              <path d="M92 84 Q82 28 150 24 Q218 28 208 84 L184 58 Q150 42 116 58 Z" fill="#d5d5d5"/>
+              <path d="M92 76 Q66 102 90 144 M208 76 Q234 102 210 144" fill="none" stroke="#d5d5d5" stroke-width="18" stroke-linecap="round"/>
+              <path d="M92 72 L208 72 L196 42 L104 42 Z" fill="#17263e"/>
+              <path d="M104 42 Q150 18 196 42" fill="#ffb347"/>
+              <circle cx="128" cy="90" r="5" fill="#171321"/><circle cx="172" cy="90" r="5" fill="#171321"/>
+              <path d="M150 96 L142 114 L158 114 Z" fill="#6f3d1d"/>
+              <path d="M112 124 Q150 106 188 124 Q174 148 150 136 Q126 148 112 124" fill="#171321"/>
+              <path d="M118 154 Q150 166 182 154" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>ÉTAPE <strong id="scene-number">1 / 9</strong></span><span id="objective">Choisis une action pour avancer.</span></div>
+      <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+      <div class="scene-shell">
+        <svg id="scene-art" data-stage="fishing" viewBox="0 0 900 420" role="img" aria-label="Scène de pêche sur la glace">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#8fc7e8"/><stop offset="1" stop-color="#d9edf2"/>
+            </linearGradient>
+            <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#245373"/><stop offset="1" stop-color="#102a46"/>
+            </linearGradient>
+          </defs>
+          <rect class="sky" width="900" height="270" fill="url(#sky)"/>
+          <circle class="moon" cx="748" cy="76" r="42" fill="#fff3c4" opacity=".85"/>
+          <path d="M0 244 Q160 224 320 246 T640 242 T900 250 L900 420 L0 420 Z" fill="url(#water)"/>
+          <path d="M0 292 Q180 272 360 292 T720 288 T900 296" fill="none" stroke="#5b91a8" stroke-width="5" opacity=".55"/>
+          <g id="ice-floe">
+            <path d="M92 270 L168 238 L302 244 L382 276 L348 326 L222 344 L126 318 Z" fill="#d9f2f4" stroke="#f7ffff" stroke-width="5"/>
+            <path d="M126 318 L222 344 L348 326 L314 354 L196 366 Z" fill="#8fcbd5"/>
+            <path d="M168 238 L202 270 L302 244 M202 270 L222 344" fill="none" stroke="#a9d7df" stroke-width="4"/>
+          </g>
+          <g id="ti-figure" transform="translate(366 142)">
+            <ellipse cx="84" cy="158" rx="64" ry="10" fill="#000" opacity=".22"/>
+            <path d="M30 74 Q16 116 34 150 L134 150 Q152 116 138 74 Z" fill="#315b8a"/>
+            <path d="M48 144 L26 166 M120 144 L142 166" stroke="#252a38" stroke-width="22" stroke-linecap="round"/>
+            <circle cx="84" cy="42" r="40" fill="#8d5524"/>
+            <path d="M44 38 Q38 2 84 0 Q130 2 124 38 L108 22 Q84 12 60 22 Z" fill="#d5d5d5"/>
+            <path d="M44 34 Q28 52 44 74 M124 34 Q140 52 124 74" fill="none" stroke="#d5d5d5" stroke-width="12" stroke-linecap="round"/>
+            <path d="M44 30 L124 30 L116 10 L52 10 Z" fill="#17263e"/>
+            <circle cx="70" cy="40" r="4" fill="#171321"/><circle cx="98" cy="40" r="4" fill="#171321"/>
+            <path d="M84 44 L78 56 L90 56 Z" fill="#6f3d1d"/>
+            <path d="M58 62 Q84 50 110 62 Q100 78 84 72 Q68 78 58 62" fill="#171321"/>
+          </g>
+          <g id="helicopter" transform="translate(610 72)">
+            <path d="M58 48 L142 28 L154 42 L86 66 Z" fill="#d9e2ea" stroke="#25364c" stroke-width="4"/>
+            <path d="M142 28 L164 12 M142 28 L170 42" stroke="#25364c" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="48" cy="58" rx="58" ry="30" fill="#e8edf2" stroke="#25364c" stroke-width="4"/>
+            <path d="M4 50 Q48 20 92 50 L82 66 L16 66 Z" fill="#ef6a67"/>
+            <circle cx="24" cy="48" r="10" fill="#8fc7e8" stroke="#25364c" stroke-width="3"/>
+            <path d="M48 22 L48 4 M10 4 L86 4" stroke="#25364c" stroke-width="5" stroke-linecap="round"/>
+            <path d="M18 92 L78 92 M26 82 L20 94 M70 82 L76 94" stroke="#25364c" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <g id="rescue-lights" fill="#ffb347">
+            <circle cx="110" cy="190" r="7"/><circle cx="150" cy="174" r="5"/><circle cx="190" cy="194" r="6"/>
+            <path d="M110 190 L86 146 M150 174 L150 132 M190 194 L218 152" stroke="#ffb347" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+          </g>
+          <g id="nathalie" transform="translate(520 184)">
+            <circle cx="34" cy="24" r="18" fill="#e0ac79"/>
+            <path d="M16 20 Q34 -2 52 20 L46 8 Q34 0 22 8 Z" fill="#6b3f2a"/>
+            <path d="M12 48 Q34 34 56 48 L62 100 L6 100 Z" fill="#ef6a67"/>
+            <path d="M20 98 L14 132 M48 98 L54 132" stroke="#25364c" stroke-width="12" stroke-linecap="round"/>
+          </g>
+          <g id="fish" transform="translate(120 336)" fill="#ffb347" stroke="#7b4c24" stroke-width="3">
+            <path d="M0 18 Q28 -4 56 18 Q28 40 0 18 Z"/><path d="M0 18 L-18 2 L-18 34 Z"/>
+            <circle cx="42" cy="14" r="3" fill="#171321" stroke="none"/>
+            <path d="M82 38 Q106 20 130 38 Q106 56 82 38 Z"/><path d="M82 38 L68 26 L68 50 Z"/>
+          </g>
+        </svg>
+        <div class="scene-label"><span id="scene-label-number">ÉTAPE 1</span><strong id="scene-title">La pêche d’avant</strong></div>
+      </div>
+      <div class="dialogue" aria-live="polite">
+        <div><strong id="dialogue-speaker">Ti Nègue — Monsieur Labranche</strong><span id="dialogue-text">Le récit va commencer.</span></div>
+        <button id="listen-button" type="button">↻ Réécouter</button>
+      </div>
+      <p id="narration" class="narration"></p>
+      <div id="choices" class="choices"></div>
+      <div class="controls"><button id="next-button" class="primary" type="button" hidden>Continuer</button></div>
+    </section>
+
+    <section id="end-screen" class="screen">
+      <div class="card end-card">
+        <div class="eyebrow">Fin du récit</div>
+        <h1>Assez de plomb<br>pour la fin de l’année.</h1>
+        <p class="end-quote">« Ben oui, numéro un. »</p>
+        <p>Ti Nègue a retrouvé le bord, le doré et le sens de l’humour. Merci d’avoir suivi le récit dans l’ordre.</p>
+        <button id="replay-button" class="primary" type="button">Rejouer le récit</button>
+      </div>
+    </section>
+  </main>
+  <footer>Jeu narratif fictif inspiré de la transcription fournie. La glace peut être dangereuse : ne pas imiter cette pêche.</footer>
+</div>
+
+<script>
+  const scenes = [
+    {
+      stage: 'fishing',
+      title: 'La pêche d’avant',
+      narration: 'Avant l’accident, Monsieur Labranche retourne à la pêche avec son grand-père. Il y était la veille et l’avant-veille, et la glace a l’air solide.',
+      dialogue: 'Depuis tout petit je vais à la pêche là-bas. J’allais avec mon grand-père. Trois dorés, hier!',
+      choices: [
+        { label: 'Pêcher les trois dorés', correct: true, response: 'Trois dorés, c’est noté!' },
+        { label: 'Rentrer sans pêcher', correct: false, response: 'La glace avait l’air solide, mais l’accident arrive ensuite.' }
+      ]
+    },
+    {
+      stage: 'drift',
+      title: 'Le morceau de glace dérive',
+      narration: 'Le morceau de glace, environ 500 par 1 500 pieds, se détache et part à la dérive.',
+      dialogue: 'Ben là, c’est ça, parce que le morceau de glace a dérivé. On partait!',
+      choices: [
+        { label: 'Suivre le morceau de glace', correct: true, response: 'Le morceau de glace a dérivé. On partait!' },
+        { label: 'Sauter à l’eau', correct: false, response: 'Il fallait pas paniquer: on reste sur la glace.' }
+      ]
+    },
+    {
+      stage: 'stay',
+      title: 'Rester sur la glace',
+      narration: 'Les pêcheurs restent ensemble sur le morceau de glace.',
+      dialogue: 'Au lieu que le monde s’en aille se noyer, ils ont resté sur la glace puis ils n’ont pas bougé. Il fallait pas paniquer.',
+      choices: [
+        { label: 'Rester calmement sur la glace', correct: true, response: 'Ils ont resté sur la glace puis ils n’ont pas bougé.' },
+        { label: 'Paniquer', correct: false, response: 'Il fallait pas paniquer.' }
+      ]
+    },
+    {
+      stage: 'shout',
+      title: 'Appeler à l’aide',
+      narration: 'D’autres pêcheurs les voient près de l’île Vaudry. Son beau-frère dit qu’il va appeler les policiers.',
+      dialogue: 'Ben oui, pour qu’il y ait de l’aide à la fin de la journée. Là, les policiers sont arrivés, là c’est ça, les pompiers.',
+      choices: [
+        { label: 'Crier pour être vus', correct: true, response: 'Ben oui, pour qu’il y ait de l’aide.' },
+        { label: 'Rester silencieux', correct: false, response: 'Les autres pêcheurs les ont vus et les secours sont prévenus.' }
+      ]
+    },
+    {
+      stage: 'night',
+      title: 'Deux heures de dérive',
+      narration: 'Sans embarcation, ils dérivent pendant deux heures vers Repentigny. Le sonar arrive vers 5 h 30, le courant accélère la dérive et il fait noir.',
+      dialogue: 'Moi, je comprends pas qu’il n’y ait pas eu d’embarcation. Ça a pris deux heures avant qu’ils viennent nous chercher sur la glace. Il faisait noir.',
+      choices: [
+        { label: 'Attendre les secours', correct: true, response: 'Ça a pris deux heures avant qu’ils viennent nous chercher.' },
+        { label: 'Partir en bateau', correct: false, response: 'Il n’y avait pas d’embarcation pour les chercher.' }
+      ]
+    },
+    {
+      stage: 'rescue',
+      title: 'Fusées et hélicoptère',
+      narration: 'Les policiers lancent des fusées. Un hélicoptère de Montréal, équipé d’infrarouge, les localise.',
+      dialogue: 'Ouais, des fusées... Ouais, c’est l’hélicoptère qui est venu nous chercher. La seule qu’ils ont à l’infrarouge.',
+      choices: [
+        { label: 'Guetter l’hélicoptère', correct: true, response: 'C’est l’hélicoptère qui est venu nous chercher.' },
+        { label: 'Ignorer les fusées', correct: false, response: 'Les fusées et l’hélicoptère sont là pour les localiser.' }
+      ]
+    },
+    {
+      stage: 'landing',
+      title: 'La jeune fille a peur',
+      narration: 'L’hélicoptère se pose sur la glace. La jeune fille a peur que la glace casse et ne veut pas embarquer.',
+      dialogue: 'Elle avait peur, parce que quand l’hélicoptère s’est posé sur la glace... elle s’est assise. Il a dit : « Ben, pousse-la, vas-y avec! »',
+      choices: [
+        { label: 'Lui tendre la main', correct: true, response: 'Elle avait peur que la glace casse.' },
+        { label: 'Lui crier de sauter', correct: false, response: 'Il faut l’aider à monter en douceur.' }
+      ]
+    },
+    {
+      stage: 'return',
+      title: 'Retour au bord',
+      narration: 'Nathalie monte avec l’hélicoptère. Ils sont amenés au bord, puis l’hélicoptère revient chercher le chum de Monsieur Labranche.',
+      dialogue: 'Fait que j’ai envoyé Nathalie avec l’hélicoptère là, ils nous ont amenés sur le bord, après ça ils sont revenus chercher mon chum.',
+      choices: [
+        { label: 'Monter avec Nathalie', correct: true, response: 'Ils nous ont amenés sur le bord.' },
+        { label: 'Refuser l’hélicoptère', correct: false, response: 'Nathalie est envoyée avec l’hélicoptère.' }
+      ]
+    },
+    {
+      stage: 'after',
+      title: 'Le doré et la fin',
+      narration: 'De retour, il se sent bien et partage son doré avec humour. Il invite les policiers de la Sûreté du Québec; l’animateur glisse : « Il y en a un qui s’appelle François Doré. »',
+      dialogue: 'Ben oui, numéro un... Allez-vous inviter les policiers pour manger du doré? Ben oui, s’ils sont mes amis. Assez de plomb pour la fin de l’année.',
+      choices: [
+        { label: 'Inviter les policiers à manger du doré', correct: true, response: 'Ben oui, s’ils sont mes amis.' },
+        { label: 'Garder le dernier doré', correct: false, response: 'Il y a assez de doré pour tout le monde.' }
+      ]
+    }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const endScreen = document.getElementById('end-screen');
+  const sceneNumber = document.getElementById('scene-number');
+  const sceneLabelNumber = document.getElementById('scene-label-number');
+  const sceneTitle = document.getElementById('scene-title');
+  const sceneArt = document.getElementById('scene-art');
+  const progressBar = document.getElementById('progress-bar');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const narration = document.getElementById('narration');
+  const choicesContainer = document.getElementById('choices');
+  const nextButton = document.getElementById('next-button');
+  const soundToggle = document.getElementById('sound-toggle');
+  let currentScene = 0;
+  let sceneComplete = false;
+  let soundOn = true;
+  let lastSpoken = '';
+  let audioCtx = null;
+  let master = null;
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+    endScreen.classList.toggle('active', id === 'end-screen');
+  }
+
+  function initAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    audioCtx = new AudioContextClass();
+    master = audioCtx.createGain();
+    master.gain.value = .35;
+    master.connect(audioCtx.destination);
+  }
+
+  function playCue(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(kind === 'success' ? 520 : 180, t);
+    osc.frequency.exponentialRampToValueAtTime(kind === 'success' ? 780 : 90, t + .12);
+    gain.gain.setValueAtTime(.0001, t);
+    gain.gain.exponentialRampToValueAtTime(.08, t + .02);
+    gain.gain.exponentialRampToValueAtTime(.0001, t + .16);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(t);
+    osc.stop(t + .18);
+  }
+
+  function speak(text) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = .45;
+    utterance.rate = 1.75;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function say(text) {
+    dialogueSpeaker.textContent = 'Ti Nègue — Monsieur Labranche';
+    dialogueText.textContent = text;
+    lastSpoken = text;
+    speak(text);
+  }
+
+  function renderScene() {
+    const scene = scenes[currentScene];
+    sceneComplete = false;
+    sceneNumber.textContent = `${currentScene + 1} / ${scenes.length}`;
+    sceneLabelNumber.textContent = `ÉTAPE ${currentScene + 1}`;
+    sceneTitle.textContent = scene.title;
+    sceneArt.dataset.stage = scene.stage;
+    sceneArt.setAttribute('aria-label', scene.title);
+    progressBar.style.width = `${((currentScene + 1) / scenes.length) * 100}%`;
+    narration.textContent = scene.narration;
+    nextButton.hidden = true;
+    choicesContainer.replaceChildren();
+    scene.choices.forEach((choice, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice';
+      button.dataset.index = String(index);
+      button.textContent = choice.label;
+      button.addEventListener('click', () => choose(index));
+      choicesContainer.appendChild(button);
+    });
+    say(scene.dialogue);
+  }
+
+  function choose(index) {
+    if (sceneComplete) return;
+    const choice = scenes[currentScene].choices[index];
+    if (!choice) return;
+    playCue(choice.correct ? 'success' : 'wrong');
+    say(choice.response);
+    if (!choice.correct) return;
+    sceneComplete = true;
+    nextButton.hidden = false;
+    nextButton.focus();
+  }
+
+  function nextScene() {
+    if (!sceneComplete) return;
+    if (currentScene < scenes.length - 1) {
+      currentScene += 1;
+      renderScene();
+    } else {
+      showScreen('end-screen');
+    }
+  }
+
+  function startGame() {
+    initAudio();
+    currentScene = 0;
+    showScreen('game-screen');
+    renderScene();
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  nextButton.addEventListener('click', nextScene);
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  document.getElementById('listen-button').addEventListener('click', () => speak(lastSpoken));
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix rapide' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (soundOn) initAudio();
+  });
+</script>
+</body>
+</html>
