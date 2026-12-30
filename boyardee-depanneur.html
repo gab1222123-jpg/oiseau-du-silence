@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boyardee & Dépanneur</title>
+<style>
+  :root {
+    --ink: #f7f1e8;
+    --muted: #c9c0b8;
+    --night: #11101d;
+    --panel: #211d2d;
+    --accent: #ffb347;
+    --accent-2: #ff6b6b;
+    --green: #8bd17c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: radial-gradient(circle at top, #302441 0, var(--night) 55%, #090812 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #app { width: min(1050px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--accent); }
+  #voice-toggle, .secondary {
+    color: var(--ink); background: #35304a; border: 1px solid #655b78;
+    border-radius: 999px; padding: 9px 14px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .35s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(54, 43, 70, .96), rgba(28, 24, 40, .96));
+    border: 1px solid #5c4c70; border-radius: 24px; padding: clamp(22px, 5vw, 46px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 760px; margin: 5vh auto 0; text-align: center; }
+  .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(34px, 7vw, 68px); line-height: 1; margin: 14px 0 20px; }
+  h1 span { color: var(--accent); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .75; }
+  .primary {
+    border: 0; border-radius: 999px; padding: 14px 24px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--accent));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.25);
+  }
+  .primary:hover { filter: brightness(1.08); }
+  .primary:disabled { opacity: .45; cursor: not-allowed; }
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .hud strong { color: var(--accent); }
+  .scene {
+    position: relative; min-height: 500px; overflow: hidden;
+    border: 1px solid #5c4c70; border-radius: 24px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .fire-scene { background: linear-gradient(#17152d 0%, #352541 58%, #5b342d 58%, #2b1b1c 100%); }
+  .fire-scene::before {
+    content: ""; position: absolute; inset: 0; opacity: .65;
+    background-image: radial-gradient(#fff 1px, transparent 1px), radial-gradient(#ffd166 1px, transparent 1px);
+    background-size: 83px 83px, 127px 127px; background-position: 12px 20px, 45px 60px;
+  }
+  .dialog {
+    position: absolute; z-index: 8; top: 18px; left: 18px; right: 18px;
+    display: flex; gap: 10px; align-items: baseline; max-width: 720px;
+    padding: 13px 16px; border-radius: 16px; background: rgba(12, 10, 22, .86);
+    border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(8px);
+  }
+  .dialog strong { color: var(--accent); white-space: nowrap; }
+  .dialog span { color: #fff; line-height: 1.4; }
+  .character-wrap { position: absolute; z-index: 4; bottom: 34px; left: 5%; width: 220px; text-align: center; }
+  .character-wrap svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 12px rgba(0,0,0,.35)); }
+  .nameplate { display: inline-block; margin-top: -4px; padding: 5px 12px; border-radius: 999px; background: rgba(0,0,0,.55); font-size: 13px; font-weight: 900; }
+  .fire-wrap { position: absolute; z-index: 3; left: 46%; bottom: 42px; width: 150px; height: 180px; transform: translateX(-50%); }
+  .fire-label { position: absolute; top: -28px; left: 50%; transform: translateX(-50%); color: #ffd166; font-size: 12px; font-weight: 900; letter-spacing: 2px; white-space: nowrap; }
+  .log { position: absolute; bottom: 12px; left: 15px; width: 120px; height: 22px; border-radius: 12px; background: #6b3d27; border: 3px solid #3c241c; }
+  .log.one { transform: rotate(18deg); }
+  .log.two { transform: rotate(-18deg); }
+  .flame { position: absolute; bottom: 28px; left: 50%; width: 58px; height: 100px; transform: translateX(-50%); background: linear-gradient(#fff29a, #ff9f1c 48%, #ef476f); border-radius: 70% 30% 65% 35%; animation: flicker .8s infinite alternate; }
+  .flame.two { width: 38px; height: 72px; left: 35%; background: linear-gradient(#fff29a, #ff9f1c); animation-delay: -.35s; }
+  .flame.three { width: 34px; height: 62px; left: 67%; background: linear-gradient(#fff29a, #ff9f1c); animation-delay: -.6s; }
+  @keyframes flicker { from { transform: translateX(-50%) scale(.92) rotate(-4deg); } to { transform: translateX(-50%) scale(1.08) rotate(5deg); } }
+  .mallows { position: absolute; z-index: 6; right: 5%; bottom: 74px; display: flex; gap: 10px; align-items: flex-end; }
+  .mallow { position: relative; width: 58px; height: 142px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+  .mallow .stick { position: absolute; left: 27px; top: 42px; width: 5px; height: 96px; border-radius: 4px; background: #a86f3d; transform: rotate(17deg); transform-origin: bottom; }
+  .mallow .sweet { position: absolute; left: 13px; top: 12px; width: 34px; height: 36px; border: 3px solid #e6d4b8; border-radius: 9px; background: #fff4df; transition: .25s; }
+  .mallow:hover .sweet { transform: translateY(-5px) rotate(-5deg); }
+  .mallow.roasted { cursor: default; }
+  .mallow.roasted .sweet { background: #d99045; border-color: #8e4f24; transform: rotate(17deg) scale(.88); }
+  .mallow.roasted .stick { transform: rotate(17deg) translateY(5px); }
+  .mallow-label { position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 11px; white-space: nowrap; }
+  .controls { display: flex; justify-content: center; margin-top: 16px; }
+  .store-scene { background: linear-gradient(#28334a 0%, #4b3b51 62%, #251d29 62%); }
+  .store-scene::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 80px, rgba(255,255,255,.025) 80px 82px); }
+  .store-sign { position: absolute; top: 92px; right: 6%; padding: 8px 16px; border: 3px solid #ffd166; border-radius: 8px; color: #ffd166; font-weight: 900; letter-spacing: 2px; transform: rotate(2deg); }
+  .shop-wrap { position: absolute; z-index: 4; bottom: 58px; left: 5%; width: 220px; text-align: center; }
+  .counter { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: 74px; background: linear-gradient(#8b5e4a, #4b302d); border-top: 5px solid #c48b62; }
+  .shelves { position: absolute; z-index: 6; top: 142px; right: 5%; width: 58%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 16px; border: 5px solid #6e493c; border-radius: 12px; background: rgba(32, 23, 30, .8); }
+  .beer { min-height: 112px; padding: 12px 5px 8px; color: #fff; background: #3c3040; border: 2px solid #746078; border-radius: 12px; cursor: pointer; }
+  .beer:hover { border-color: #ffd166; transform: translateY(-2px); }
+  .beer.selected { background: #315b45; border-color: var(--green); box-shadow: 0 0 18px rgba(139,209,124,.25); }
+  .bottle { position: relative; display: block; width: 28px; height: 52px; margin: 0 auto 20px; border-radius: 5px 5px 9px 9px; background: linear-gradient(90deg, #b87519, #ffd166 48%, #b87519); }
+  .bottle::before { content: ""; position: absolute; top: -20px; left: 8px; width: 12px; height: 23px; border-radius: 4px 4px 0 0; background: #d99a2b; }
+  .bottle::after { content: "BIÈRE"; position: absolute; top: 17px; left: -5px; width: 38px; padding: 3px 0; color: #3b241c; background: #fff1c9; font-size: 8px; font-weight: 900; text-align: center; }
+  .beer-name { display: block; font-size: 11px; line-height: 1.2; }
+  .beer-check { display: block; height: 15px; margin-top: 5px; color: var(--green); font-weight: 900; }
+  .cart-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+  .cart-count { color: var(--muted); }
+  .cart-count strong { color: var(--green); }
+  .end-card { max-width: 680px; margin: 7vh auto 0; text-align: center; }
+  .end-card h1 { color: var(--green); }
+  .receipt { margin: 24px auto; padding: 20px; max-width: 420px; color: #2b2530; background: #fff8e8; border-radius: 8px; font-family: monospace; text-align: left; transform: rotate(-1deg); }
+  .receipt div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed #b9aa96; }
+  .receipt div:last-child { border: 0; font-weight: 900; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  footer { padding: 22px 0 4px; color: #8f859b; font-size: 12px; text-align: center; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .scene { min-height: 590px; }
+    .dialog { left: 12px; right: 12px; top: 12px; display: block; padding: 11px 13px; }
+    .dialog strong { display: block; margin-bottom: 4px; }
+    .character-wrap, .shop-wrap { width: 145px; left: 2%; bottom: 70px; }
+    .fire-wrap { left: 42%; bottom: 80px; width: 115px; transform: translateX(-50%) scale(.82); transform-origin: bottom; }
+    .mallows { right: 2%; bottom: 88px; gap: 0; }
+    .mallow { width: 48px; transform: scale(.82); transform-origin: bottom; }
+    .store-sign { top: 105px; right: 4%; font-size: 11px; }
+    .shelves { top: 150px; right: 3%; width: 66%; gap: 6px; padding: 9px; }
+    .beer { min-height: 100px; }
+    .beer-name { font-size: 9px; }
+    .cart-bar { align-items: stretch; flex-direction: column; }
+    .cart-bar .primary { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">BOYARDEE <span>&</span> DÉPANNEUR</div>
+    <button id="voice-toggle" type="button" aria-pressed="true">🔊 Voix</button>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="eyebrow">Petit jeu d’aventure</div>
+        <h1>Boyardee <span>&</span><br>Dépanneur</h1>
+        <p>Ti-Nègue, petit et basané, avec sa moustache noire et ses cheveux gris, fait cuire des guimauves dans son feu qu’il appelle <strong>Boyardee</strong>.</p>
+        <p>Quand il aura fini, il vous demandera un service au dépanneur : rapporter <strong>6 grosses bières</strong>.</p>
+        <button id="start-button" class="primary" type="button">Commencer l’aventure</button>
+        <p class="fine">Jeu fictif avec des personnages adultes. Activez le son pour entendre les répliques ; les dialogues restent affichés sans le son.</p>
+      </div>
+    </section>
+
+    <section id="fire-screen" class="screen">
+      <div class="hud"><span>ÉTAPE <strong>1/2</strong> · LE FEU</span><span id="roast-progress">Guimauves cuites : 0/3</span></div>
+      <div class="scene fire-scene">
+        <div class="dialog" id="fire-dialog"><strong>Ti-Nègue</strong><span>Allons, que Boyardee cuise ces guimauves !</span></div>
+        <div class="character-wrap">
+          <svg viewBox="0 0 240 300" role="img" aria-label="Ti-Nègue, petit homme basané avec des cheveux gris et une moustache noire">
+            <ellipse cx="120" cy="282" rx="72" ry="12" fill="rgba(0,0,0,.3)"/>
+            <path d="M75 166 Q57 213 70 270 L170 270 Q183 213 165 166 Z" fill="#c65b3f"/>
+            <path d="M77 188 Q38 213 48 250" fill="none" stroke="#8d5524" stroke-width="22" stroke-linecap="round"/>
+            <path d="M163 188 Q202 213 192 250" fill="none" stroke="#8d5524" stroke-width="22" stroke-linecap="round"/>
+            <path d="M82 266 L76 286 M158 266 L164 286" stroke="#292536" stroke-width="24" stroke-linecap="round"/>
+            <rect x="72" y="154" width="96" height="22" rx="10" fill="#f0c36d"/>
+            <circle cx="120" cy="94" r="54" fill="#8d5524"/>
+            <circle cx="67" cy="98" r="12" fill="#8d5524"/><circle cx="173" cy="98" r="12" fill="#8d5524"/>
+            <path d="M69 82 Q66 28 120 26 Q174 28 171 82 L153 61 Q120 42 87 61 Z" fill="#b9b9b9"/>
+            <path d="M70 76 Q58 92 69 112 M170 76 Q182 92 171 112" fill="none" stroke="#b9b9b9" stroke-width="13" stroke-linecap="round"/>
+            <circle cx="99" cy="91" r="5" fill="#171321"/><circle cx="141" cy="91" r="5" fill="#171321"/>
+            <path d="M120 96 L113 115 L127 115 Z" fill="#6f3d1d"/>
+            <path d="M120 119 Q98 101 79 119 Q98 137 120 123 Q142 137 161 119 Q142 101 120 119" fill="#151515"/>
+            <path d="M101 139 Q120 150 139 139" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            <path d="M88 61 Q120 47 152 61" fill="none" stroke="#dedede" stroke-width="8" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Ti-Nègue</div>
+        </div>
+        <div class="fire-wrap" aria-hidden="true">
+          <div class="fire-label">FEU BOYARDEE</div>
+          <div class="flame"></div><div class="flame two"></div><div class="flame three"></div>
+          <div class="log one"></div><div class="log two"></div>
+        </div>
+        <div class="mallows" aria-label="Guimauves à faire cuire">
+          <button class="mallow" type="button" data-mallow="1" aria-label="Cuire la première guimauve"><span class="stick"></span><span class="sweet"></span><span class="mallow-label">1</span></button>
+          <button class="mallow" type="button" data-mallow="2" aria-label="Cuire la deuxième guimauve"><span class="stick"></span><span class="sweet"></span><span class="mallow-label">2</span></button>
+          <button class="mallow" type="button" data-mallow="3" aria-label="Cuire la troisième guimauve"><span class="stick"></span><span class="sweet"></span><span class="mallow-label">3</span></button>
+        </div>
+      </div>
+      <div class="controls"><button id="to-store" class="primary" type="button" hidden>Aller au dépanneur →</button></div>
+    </section>
+
+    <section id="store-screen" class="screen">
+      <div class="hud"><span>ÉTAPE <strong>2/2</strong> · LE DÉPANNEUR</span><span>Objectif : 6 grosses bières</span></div>
+      <div class="scene store-scene">
+        <div class="dialog" id="store-dialog"><strong>Le dépanneur</strong><span>Bonjour ! Qu’est-ce qu’il vous faut ?</span></div>
+        <div class="store-sign">DÉPANNEUR OUVERT</div>
+        <div class="shop-wrap">
+          <svg viewBox="0 0 240 300" role="img" aria-label="Le dépanneur, un homme adulte d’ascendance chinoise derrière son comptoir">
+            <ellipse cx="120" cy="282" rx="76" ry="12" fill="rgba(0,0,0,.3)"/>
+            <path d="M62 158 Q42 220 58 278 L182 278 Q198 220 178 158 Z" fill="#318c8c"/>
+            <path d="M86 164 L80 278 L160 278 L154 164 Z" fill="#f1e6d2"/>
+            <path d="M70 184 Q30 214 42 250 M170 184 Q210 214 198 250" fill="none" stroke="#e0ac79" stroke-width="22" stroke-linecap="round"/>
+            <circle cx="120" cy="91" r="53" fill="#e0ac79"/>
+            <circle cx="68" cy="96" r="11" fill="#e0ac79"/><circle cx="172" cy="96" r="11" fill="#e0ac79"/>
+            <path d="M70 78 Q70 30 120 28 Q170 30 170 78 L153 59 Q120 43 87 59 Z" fill="#17151d"/>
+            <circle cx="99" cy="91" r="5" fill="#17151d"/><circle cx="141" cy="91" r="5" fill="#17151d"/>
+            <path d="M120 96 L114 114 L126 114 Z" fill="#bd8357"/>
+            <path d="M96 127 Q120 148 144 127" fill="none" stroke="#7b4535" stroke-width="5" stroke-linecap="round"/>
+            <path d="M86 77 Q99 69 111 77 M129 77 Q141 69 154 77" fill="none" stroke="#17151d" stroke-width="5" stroke-linecap="round"/>
+            <rect x="102" y="188" width="36" height="28" rx="5" fill="#d8eee8"/>
+            <path d="M110 202 L120 192 L130 202" fill="none" stroke="#318c8c" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Le dépanneur</div>
+        </div>
+        <div class="counter"></div>
+        <div class="shelves" aria-label="Rayons de bières">
+          <button class="beer" type="button" data-beer="1" aria-pressed="false"><span class="bottle" aria-hidden="true"></span><span class="beer-name">Grande bière</span><span class="beer-check"></span></button>
+          <button class="beer" type="button" data-beer="2" aria-pressed="false"><span class="bottle" aria-hidden="true"></span><span class="beer-name">Grande bière</span><span class="beer-check"></span></button>
+          <button class="beer" type="button" data-beer="3" aria-pressed="false"><span class="bottle" aria-hidden="true"></span><span class="beer-name">Grande bière</span><span class="beer-check"></span></button>
+          <button class="beer" type="button" data-beer="4" aria-pressed="false"><span class="bottle" aria-hidden="true"></span><span class="beer-name">Grande bière</span><span class="beer-check"></span></button>
+          <button class="beer" type="button" data-beer="5" aria-pressed="false"><span class="bottle" aria-hidden="true"></span><span class="beer-name">Grande bière</span><span class="beer-check"></span></button>
+          <button class="beer" type="button" data-beer="6" aria-pressed="false"><span class="bottle" aria-hidden="true"></span><span class="beer-name">Grande bière</span><span class="beer-check"></span></button>
+        </div>
+      </div>
+      <div class="cart-bar">
+        <div class="cart-count">Panier : <strong id="cart-count">0/6</strong> grosses bières</div>
+        <button id="checkout" class="primary" type="button">Payer et rapporter</button>
+      </div>
+    </section>
+
+    <section id="end-screen" class="screen">
+      <div class="card end-card">
+        <div class="eyebrow">Mission accomplie</div>
+        <h1>Boyardee &amp; 6 bières !</h1>
+        <p>Ti-Nègue a ses guimauves et le dépanneur vous a donné les six grosses bières demandées.</p>
+        <div class="receipt">
+          <div><span>Guimauves Boyardee</span><span>3</span></div>
+          <div><span>Grosses bières</span><span>6</span></div>
+          <div><span>Total</span><span>TERMINÉ ✓</span></div>
+        </div>
+        <button id="replay" class="primary" type="button">Rejouer</button>
+      </div>
+    </section>
+  </main>
+  <footer>Les répliques sont lues par la synthèse vocale de votre navigateur lorsque la voix est activée.</footer>
+</div>
+<script>
+  const screens = [...document.querySelectorAll('.screen')];
+  const fireDialog = document.getElementById('fire-dialog');
+  const storeDialog = document.getElementById('store-dialog');
+  const voiceToggle = document.getElementById('voice-toggle');
+  const toStore = document.getElementById('to-store');
+  const checkout = document.getElementById('checkout');
+  let voiceEnabled = true;
+  let roasted = 0;
+  let cart = new Set();
+  let purchaseComplete = false;
+  let thirdRoastTimer = null;
+  let purchaseTimer = null;
+
+  function showScreen(id) {
+    screens.forEach(screen => screen.classList.toggle('active', screen.id === id));
+  }
+
+  function speak(text, pitch = 1) {
+    if (!voiceEnabled || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'fr-FR';
+    utterance.pitch = pitch;
+    utterance.rate = 1;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function say(dialog, speaker, text, pitch = 1) {
+    dialog.querySelector('strong').textContent = speaker;
+    dialog.querySelector('span').textContent = `« ${text} »`;
+    speak(text, pitch);
+  }
+
+  function updateCart() {
+    document.getElementById('cart-count').textContent = `${cart.size}/6`;
+    document.querySelectorAll('.beer').forEach(button => {
+      const selected = cart.has(button.dataset.beer);
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+      button.querySelector('.beer-check').textContent = selected ? '✓ Ajoutée' : '';
+    });
+  }
+
+  document.getElementById('start-button').addEventListener('click', () => {
+    showScreen('fire-screen');
+    say(fireDialog, 'Ti-Nègue', 'Allons, que Boyardee cuise ces guimauves !', .85);
+  });
+
+  document.querySelectorAll('.mallow').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.classList.contains('roasted') || purchaseComplete) return;
+      button.classList.add('roasted');
+      roasted += 1;
+      document.getElementById('roast-progress').textContent = `Guimauves cuites : ${roasted}/3`;
+      say(fireDialog, 'Ti-Nègue', 'Boyardee !', .85);
+      if (roasted === 3) {
+        clearTimeout(thirdRoastTimer);
+        thirdRoastTimer = setTimeout(() => {
+          say(fireDialog, 'Ti-Nègue', 'Dépanneur ?', .85);
+          toStore.hidden = false;
+        }, 900);
+      }
+    });
+  });
+
+  toStore.addEventListener('click', () => {
+    showScreen('store-screen');
+    say(storeDialog, 'Le dépanneur', 'Bonjour ! Qu’est-ce qu’il vous faut ?', 1.15);
+  });
+
+  document.querySelectorAll('.beer').forEach(button => {
+    button.addEventListener('click', () => {
+      if (purchaseComplete) return;
+      const id = button.dataset.beer;
+      if (cart.has(id)) {
+        cart.delete(id);
+      } else {
+        if (cart.size >= 6) {
+          say(storeDialog, 'Le dépanneur', 'Six, c’est déjà le maximum !', 1.15);
+          return;
+        }
+        cart.add(id);
+      }
+      updateCart();
+    });
+  });
+
+  checkout.addEventListener('click', () => {
+    if (purchaseComplete) return;
+    if (cart.size !== 6) {
+      say(storeDialog, 'Le dépanneur', `Il en faut exactement six. Vous en avez ${cart.size}.`, 1.15);
+      return;
+    }
+    purchaseComplete = true;
+    say(storeDialog, 'Le dépanneur', 'Six grosses bières, c’est noté. Merci !', 1.15);
+    checkout.disabled = true;
+    clearTimeout(purchaseTimer);
+    purchaseTimer = setTimeout(() => showScreen('end-screen'), 900);
+  });
+
+  document.getElementById('replay').addEventListener('click', () => {
+    clearTimeout(thirdRoastTimer);
+    clearTimeout(purchaseTimer);
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    roasted = 0;
+    cart = new Set();
+    purchaseComplete = false;
+    document.getElementById('roast-progress').textContent = 'Guimauves cuites : 0/3';
+    document.querySelectorAll('.mallow').forEach(button => button.classList.remove('roasted'));
+    document.querySelectorAll('.beer').forEach(button => { button.disabled = false; });
+    toStore.hidden = true;
+    checkout.disabled = false;
+    updateCart();
+    showScreen('start-screen');
+  });
+
+  voiceToggle.addEventListener('click', () => {
+    voiceEnabled = !voiceEnabled;
+    voiceToggle.textContent = voiceEnabled ? '🔊 Voix' : '🔇 Voix';
+    voiceToggle.setAttribute('aria-pressed', String(voiceEnabled));
+    if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
