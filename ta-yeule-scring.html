@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TAYEULE ! Le scring de Ti-Nègue</title>
+<style>
+  :root {
+    --ink: #f7f1e8;
+    --muted: #c9c0b8;
+    --night: #11101d;
+    --panel: #24202b;
+    --accent: #ffb347;
+    --red: #ff6b6b;
+    --green: #8bd17c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: radial-gradient(circle at top, #342a38 0, var(--night) 58%, #09080d 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #app { width: min(1050px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--accent); }
+  #sound-toggle, .secondary {
+    color: var(--ink); background: #393140; border: 1px solid #685b70;
+    border-radius: 999px; padding: 9px 14px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(60, 48, 62, .96), rgba(28, 24, 34, .96));
+    border: 1px solid #66566d; border-radius: 24px; padding: clamp(22px, 5vw, 46px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 780px; margin: 5vh auto 0; text-align: center; }
+  .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 8vw, 72px); line-height: 1; margin: 14px 0 20px; }
+  h1 span { color: var(--red); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .75; }
+  .primary, .action {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--accent));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, .action:hover { filter: brightness(1.08); }
+  .action.danger { color: #fff; background: linear-gradient(135deg, #ff8a65, var(--red)); }
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+  .hud strong { color: var(--accent); }
+  .scene {
+    position: relative; height: 540px; overflow: hidden;
+    border: 1px solid #5c4c70; border-radius: 24px;
+    background:
+      radial-gradient(circle at 78% 18%, rgba(255, 209, 102, .18), transparent 22%),
+      linear-gradient(#17152d 0%, #352541 55%, #5b342d 55%, #2b1b1c 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .scene::before {
+    content: ""; position: absolute; inset: 0; opacity: .55;
+    background-image: radial-gradient(#fff 1px, transparent 1px), radial-gradient(#ffd166 1px, transparent 1px);
+    background-size: 83px 83px, 127px 127px; background-position: 12px 20px, 45px 60px;
+  }
+  .dialog {
+    position: absolute; z-index: 20; top: 16px; left: 16px; right: 16px;
+    padding: 13px 16px; border-radius: 16px; background: rgba(12,10,22,.88);
+    border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(8px);
+  }
+  .dialog strong { color: var(--accent); display: block; margin-bottom: 4px; }
+  .dialog span { color: #fff; line-height: 1.4; }
+  .house { position: absolute; z-index: 2; left: 4%; bottom: 58px; width: 220px; height: 210px; }
+  .house-roof { position: absolute; top: -62px; left: -18px; width: 256px; height: 90px; background: #3b2b2b; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .house-body { position: absolute; inset: 0; background: linear-gradient(#8b5e4a, #4b302d); border: 5px solid #2b1b1c; border-radius: 8px; }
+  .house-door { position: absolute; left: 72px; bottom: 0; width: 76px; height: 132px; background: #2b1b1c; border: 4px solid #c48b62; border-radius: 38px 38px 0 0; }
+  .house-window { position: absolute; right: 24px; top: 34px; width: 48px; height: 48px; background: #ffd166; border: 4px solid #2b1b1c; box-shadow: 0 0 24px rgba(255,209,102,.35); }
+  .house-label, .neighbor-label, .scring-label, .pit-label, .gabriel-label { position: absolute; z-index: 8; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.6); font-size: 11px; font-weight: 900; white-space: nowrap; }
+  .house-label { left: 50%; bottom: -30px; transform: translateX(-50%); }
+  .neighbor { position: absolute; z-index: 3; right: 4%; bottom: 250px; width: 180px; opacity: 0; transform: translateX(30px); transition: .7s; }
+  .neighbor.show { opacity: 1; transform: translateX(0); }
+  .neighbor-step { height: 34px; margin-left: 18px; background: linear-gradient(#8b5e4a, #4b302d); border: 3px solid #2b1b1c; border-radius: 5px; }
+  .neighbor-step:nth-child(2) { margin-left: 9px; }
+  .neighbor-step:nth-child(3) { margin-left: 0; }
+  .neighbor-label { left: 50%; bottom: -30px; transform: translateX(-50%); }
+  .scring {
+    position: absolute; z-index: 6; left: 50%; bottom: 50px; width: 150px; height: 280px;
+    transform: translateX(-50%); border: 8px solid #6b4f35; border-radius: 8px;
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.18) 0 2px, transparent 2px 9px),
+      repeating-linear-gradient(-45deg, rgba(255,255,255,.18) 0 2px, transparent 2px 9px),
+      #26313a;
+    cursor: pointer; transition: .35s;
+  }
+  .scring.highlight { box-shadow: 0 0 0 5px #ffd166, 0 0 35px rgba(255,209,102,.55); }
+  .scring.closed { background: #4a3528; transform: translateX(-50%) scaleX(.86); }
+  .scring-label { left: 50%; bottom: -34px; transform: translateX(-50%); text-align: center; }
+  .scring-label small { display: block; font-size: 9px; opacity: .8; }
+  .ti { position: absolute; z-index: 10; left: 12%; bottom: 50px; width: 120px; transition: left 1s ease, bottom 1s ease; }
+  .ti.wake { left: 18%; }
+  .ti.leave { left: 28%; }
+  .ti.neighbor { left: 62%; }
+  .ti.at-scring { left: 43%; }
+  .ti.yell { animation: yell .5s ease; }
+  @keyframes yell { 0%,100% { transform: scale(1); } 40% { transform: scale(1.12) rotate(-4deg); } 70% { transform: scale(1.12) rotate(4deg); } }
+  .ti svg, .gabriel svg, .pitbull svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgba(0,0,0,.35)); }
+  .nameplate { display: inline-block; margin-top: -4px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.6); font-size: 11px; font-weight: 900; }
+  .pitbull { position: absolute; z-index: 4; right: 4%; bottom: 58px; width: 180px; }
+  .pitbull .ear { transition: transform .4s; transform-box: fill-box; transform-origin: center; }
+  .pitbull .tail { transition: transform .4s; transform-box: fill-box; transform-origin: left center; }
+  .pitbull.scared .ear.left { transform: rotate(-28deg); }
+  .pitbull.scared .ear.right { transform: rotate(28deg); }
+  .pitbull.scared .tail { transform: rotate(38deg); }
+  .pitbull.scared .eye { opacity: .35; }
+  .pit-label { left: 50%; bottom: -30px; transform: translateX(-50%); }
+  .gabriel { position: absolute; z-index: 9; right: 24%; bottom: 50px; width: 130px; animation: appear .4s ease; }
+  .gabriel-label { left: 50%; bottom: -30px; transform: translateX(-50%); }
+  .cinematic-controls, .game-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .game-objective { margin: 14px 0 0; padding: 12px 16px; border: 1px solid #5c4c70; border-radius: 16px; background: rgba(36,32,43,.9); color: var(--muted); text-align: center; line-height: 1.5; }
+  .game-objective strong { color: var(--accent); }
+  .win-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(49,91,69,.35); text-align: center; }
+  .win-panel h2 { margin: 0 0 8px; color: var(--green); }
+  .win-panel p { margin: 0 0 16px; color: var(--ink); }
+  footer { padding: 22px 0 4px; color: #8f859b; font-size: 12px; text-align: center; }
+  [hidden] { display: none !important; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .scene { height: 620px; }
+    .dialog { left: 10px; right: 10px; top: 10px; }
+    .house { width: 145px; height: 150px; left: 3%; bottom: 70px; }
+    .house-roof { width: 175px; left: -15px; top: -48px; }
+    .house-door { left: 45px; width: 55px; height: 95px; }
+    .house-window { width: 34px; height: 34px; right: 14px; top: 24px; }
+    .scring { width: 110px; height: 220px; bottom: 60px; }
+    .ti { width: 90px; bottom: 60px; }
+    .ti.neighbor { left: 58%; }
+    .ti.at-scring { left: 40%; }
+    .pitbull { width: 125px; right: 2%; bottom: 65px; }
+    .gabriel { width: 100px; right: 20%; bottom: 60px; }
+    .neighbor { width: 125px; right: 2%; bottom: 300px; }
+    .neighbor-step { height: 28px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TAYEULE ! <span>· Le scring</span></div>
+    <button id="sound-toggle" type="button" aria-pressed="true">🔊 Son & voix</button>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="eyebrow">Court jeu d’aventure</div>
+        <h1>TAYEULE !<br><span>Le scring de Ti-Nègue</span></h1>
+        <p>Le pit bull jappe de l’autre côté et réveille Ti-Nègue. Suis l’intro cinématique, écoute Gabriel, puis ferme le scring et crie <strong>TAYEULE</strong> pour faire peur au chien.</p>
+        <p>À la fin du jeu, l’intro repart automatiquement.</p>
+        <button id="start-button" class="primary" type="button">Lancer l’intro</button>
+        <p class="fine">Jeu fictif. Les aboiements et les voix sont générés par ton navigateur ; les sous-titres restent affichés sans le son.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>PHASE : <strong id="phase">Introduction</strong></span><span>Scring = moustiquaire · prononcé « skrigne »</span></div>
+      <div class="scene" id="scene" data-step="0">
+        <div class="dialog" id="dialog" aria-live="polite"><strong id="dialog-speaker">Pit bull</strong><span id="dialog-text">Wouf ! Wouf ! De l’autre côté !</span></div>
+        <div class="house" aria-label="Maison de Ti-Nègue">
+          <div class="house-roof"></div><div class="house-body"></div><div class="house-door"></div><div class="house-window"></div>
+          <div class="house-label">Maison de Ti-Nègue</div>
+        </div>
+        <div class="neighbor" id="neighbor" aria-label="Marches de chez le voisin">
+          <div class="neighbor-step"></div><div class="neighbor-step"></div><div class="neighbor-step"></div>
+          <div class="neighbor-label">Marches de chez le voisin</div>
+        </div>
+        <button id="scring" class="scring" type="button" aria-pressed="false" aria-label="Scring, moustiquaire. Clique pour le fermer pendant le jeu.">
+          <span class="scring-label">SCRING<small>skrigne</small></span>
+        </button>
+        <div class="pitbull" id="pitbull" aria-label="Pit bull de l’autre côté du scring">
+          <svg viewBox="0 0 240 180" role="img" aria-label="Pit bull">
+            <ellipse cx="120" cy="158" rx="88" ry="14" fill="#000" opacity=".3"/>
+            <path class="tail" d="M45 110 Q20 80 45 55" fill="none" stroke="#6f513b" stroke-width="16" stroke-linecap="round"/>
+            <ellipse cx="112" cy="112" rx="78" ry="48" fill="#8a6a4f"/>
+            <circle cx="164" cy="76" r="46" fill="#8a6a4f"/>
+            <path class="ear left" d="M140 45 L130 10 L165 35 Z" fill="#6f513b"/>
+            <path class="ear right" d="M185 45 L205 15 L205 55 Z" fill="#6f513b"/>
+            <circle class="eye" cx="153" cy="70" r="5" fill="#171321"/><circle class="eye" cx="183" cy="70" r="5" fill="#171321"/>
+            <ellipse cx="195" cy="91" rx="26" ry="18" fill="#b89a7a"/>
+            <circle cx="207" cy="85" r="5" fill="#171321"/>
+            <path d="M175 108 Q190 118 207 106" fill="none" stroke="#4b302d" stroke-width="4" stroke-linecap="round"/>
+            <path d="M70 130 L60 158 M105 138 L100 162 M145 132 L150 158" stroke="#6f513b" stroke-width="16" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate pit-label">Pit bull · autre côté</div>
+        </div>
+        <div class="ti" id="ti" aria-label="Ti-Nègue">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Ti-Nègue, petit et basané avec cheveux gris et moustache noire">
+            <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#b84f3e"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#8d5524"/>
+            <circle cx="63" cy="86" r="10" fill="#8d5524"/><circle cx="157" cy="86" r="10" fill="#8d5524"/>
+            <path d="M64 72 Q62 24 110 22 Q158 24 156 72 L141 53 Q110 37 79 53 Z" fill="#b9b9b9"/>
+            <path d="M65 68 Q54 82 64 101 M155 68 Q166 82 156 101" fill="none" stroke="#b9b9b9" stroke-width="12" stroke-linecap="round"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#6f3d1d"/>
+            <path d="M110 108 Q91 92 74 108 Q91 124 110 112 Q129 124 146 108 Q129 92 110 108" fill="#151515"/>
+            <path d="M94 128 Q110 138 126 128" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Ti-Nègue</div>
+        </div>
+        <div class="gabriel" id="gabriel" hidden aria-label="Gabriel, fils de Ti-Nègue">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Gabriel, cheveux bruns courts et barbe brun foncé">
+            <ellipse cx="110" cy="282" rx="70" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#3b82c4"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#e0ac79" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#e0ac79"/>
+            <circle cx="63" cy="86" r="10" fill="#e0ac79"/><circle cx="157" cy="86" r="10" fill="#e0ac79"/>
+            <path d="M64 72 Q62 28 110 26 Q158 28 156 72 L141 55 Q110 41 79 55 Z" fill="#5a3825"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#bd8357"/>
+            <path d="M76 108 Q80 154 110 160 Q140 154 144 108 Q132 132 110 132 Q88 132 76 108" fill="#3b2418"/>
+            <path d="M94 126 Q110 136 126 126" fill="none" stroke="#e0ac79" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate gabriel-label">Gabriel</div>
+        </div>
+      </div>
+      <div class="cinematic-controls" id="cinematic-controls">
+        <button id="skip-button" class="secondary" type="button">Passer l’intro</button>
+      </div>
+      <div class="game-controls" id="game-controls" hidden>
+        <p class="game-objective" id="game-objective">Objectif : <strong>ferme le scring</strong>, puis crie <strong>TAYEULE</strong> pour faire peur au pit bull.</p>
+        <button id="close-scring" class="action" type="button">Fermer le scring</button>
+        <button id="yell-button" class="action danger" type="button">TAYEULE !</button>
+        <button id="restart-button" class="secondary" type="button">Recommencer l’intro</button>
+      </div>
+      <div class="win-panel" id="win-panel" hidden>
+        <h2>Le pit bull arrête de japper, apeuré.</h2>
+        <p>L’intro va repartir automatiquement…</p>
+        <button id="replay-button" class="primary" type="button">Revenir à l’intro</button>
+      </div>
+    </section>
+  </main>
+  <footer>Jeu fictif · Ti-Nègue, Gabriel, le scring et le pit bull · les voix dépendent du navigateur.</footer>
+</div>
+<script>
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const scene = document.getElementById('scene');
+  const dialogSpeaker = document.getElementById('dialog-speaker');
+  const dialogText = document.getElementById('dialog-text');
+  const phase = document.getElementById('phase');
+  const ti = document.getElementById('ti');
+  const pitbull = document.getElementById('pitbull');
+  const scring = document.getElementById('scring');
+  const neighbor = document.getElementById('neighbor');
+  const gabriel = document.getElementById('gabriel');
+  const cinematicControls = document.getElementById('cinematic-controls');
+  const gameControls = document.getElementById('game-controls');
+  const winPanel = document.getElementById('win-panel');
+  const skipButton = document.getElementById('skip-button');
+  const soundToggle = document.getElementById('sound-toggle');
+  const gameObjective = document.getElementById('game-objective');
+  let mode = 'start';
+  let soundOn = true;
+  let audioCtx = null;
+  let master = null;
+  let timers = [];
+  let barkInterval = null;
+  let scringClosed = false;
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function initAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    audioCtx = new AudioContextClass();
+    master = audioCtx.createGain();
+    master.gain.value = .45;
+    master.connect(audioCtx.destination);
+  }
+
+  function bark() {
+    if (!soundOn) return;
+    initAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    [0, .18].forEach((offset, index) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(170 - index * 20, t + offset);
+      osc.frequency.exponentialRampToValueAtTime(65, t + offset + .14);
+      gain.gain.setValueAtTime(.0001, t + offset);
+      gain.gain.exponentialRampToValueAtTime(.16, t + offset + .02);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + offset + .16);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(t + offset);
+      osc.stop(t + offset + .18);
+    });
+  }
+
+  function speak(text, pitch = 1) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'fr-FR';
+    utterance.pitch = pitch;
+    utterance.rate = 1;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function setDialog(speaker, text) {
+    dialogSpeaker.textContent = speaker;
+    dialogText.textContent = text;
+  }
+
+  function say(speaker, text, pitch = 1, withVoice = true) {
+    setDialog(speaker, text);
+    if (withVoice) speak(text, pitch);
+  }
+
+  function later(fn, ms) {
+    const id = setTimeout(() => {
+      timers = timers.filter(timer => timer !== id);
+      fn();
+    }, ms);
+    timers.push(id);
+    return id;
+  }
+
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (barkInterval) {
+      clearInterval(barkInterval);
+      barkInterval = null;
+    }
+  }
+
+  function setStep(step) {
+    scene.dataset.step = String(step);
+    ti.className = 'ti';
+    if (step === 1) ti.classList.add('wake');
+    if (step === 2) ti.classList.add('leave');
+    if (step === 3) ti.classList.add('neighbor');
+    if (step >= 4) ti.classList.add('at-scring');
+    if (step === 5) ti.classList.add('yell');
+  }
+
+  function pitBark() {
+    setDialog('Pit bull', 'Wouf ! Wouf ! De l’autre côté !');
+    bark();
+  }
+
+  function startIntro() {
+    clearTimers();
+    mode = 'intro';
+    showScreen('game-screen');
+    scene.dataset.step = '0';
+    ti.className = 'ti';
+    pitbull.className = 'pitbull';
+    scring.className = 'scring';
+    scring.setAttribute('aria-pressed', 'false');
+    scringClosed = false;
+    neighbor.classList.remove('show');
+    gabriel.hidden = true;
+    cinematicControls.hidden = false;
+    gameControls.hidden = true;
+    winPanel.hidden = true;
+    skipButton.hidden = false;
+    skipButton.textContent = 'Passer l’intro';
+    phase.textContent = 'Introduction';
+    pitBark();
+    later(() => { setStep(1); say('Ti-Nègue', 'Je me réveille en maudit !', .85); }, 1800);
+    later(() => { setStep(2); say('Ti-Nègue', 'Je sors de la maison.', .85); }, 3600);
+    later(() => { setStep(3); neighbor.classList.add('show'); say('Ti-Nègue', 'Je montre les marches de chez le voisin.', .85); }, 5400);
+    later(() => { setStep(4); scring.classList.add('highlight'); say('Ti-Nègue', 'Je me mets devant le scring, le skrigne.', .85); }, 7200);
+    later(() => { setStep(5); pitbull.classList.add('scared'); say('Ti-Nègue', 'TAYEULE !', .75); }, 9000);
+    later(showGabriel, 11000);
+  }
+
+  function showGabriel() {
+    clearTimers();
+    mode = 'gabriel';
+    scene.dataset.step = 'gabriel';
+    ti.className = 'ti at-scring';
+    pitbull.classList.add('scared');
+    neighbor.classList.add('show');
+    gabriel.hidden = false;
+    cinematicControls.hidden = false;
+    gameControls.hidden = true;
+    winPanel.hidden = true;
+    skipButton.hidden = false;
+    skipButton.textContent = 'Passer au jeu';
+    phase.textContent = 'Gabriel';
+    say('Gabriel', "ton père s'est tanné... ton père s'est tanné. T'sais le chien qui jappe l'autre bord?", 1.05);
+    later(startGame, 6500);
+  }
+
+  function startGame() {
+    clearTimers();
+    mode = 'play';
+    scene.dataset.step = 'play';
+    ti.className = 'ti at-scring';
+    pitbull.classList.remove('scared');
+    gabriel.hidden = true;
+    cinematicControls.hidden = true;
+    gameControls.hidden = false;
+    winPanel.hidden = true;
+    scringClosed = false;
+    scring.classList.remove('closed');
+    scring.setAttribute('aria-pressed', 'false');
+    phase.textContent = 'À toi de jouer';
+    gameObjective.innerHTML = 'Objectif : <strong>ferme le scring</strong>, puis crie <strong>TAYEULE</strong> pour faire peur au pit bull.';
+    pitBark();
+    barkInterval = setInterval(() => {
+      if (mode === 'play') bark();
+    }, 2200);
+  }
+
+  function closeScring() {
+    if (mode !== 'play' || scringClosed) return;
+    scringClosed = true;
+    scring.classList.add('closed');
+    scring.setAttribute('aria-pressed', 'true');
+    say('Ti-Nègue', 'Le scring est fermé.', .85);
+    gameObjective.innerHTML = 'Maintenant, crie <strong>TAYEULE</strong> pour faire peur au pit bull !';
+  }
+
+  function yell() {
+    if (mode !== 'play') return;
+    if (!scringClosed) {
+      say('Ti-Nègue', 'Ferme d’abord le scring !', .85);
+      return;
+    }
+    clearTimers();
+    mode = 'win';
+    pitbull.classList.add('scared');
+    gameControls.hidden = true;
+    cinematicControls.hidden = true;
+    winPanel.hidden = false;
+    phase.textContent = 'Victoire';
+    say('Ti-Nègue', 'TAYEULE !', .75);
+    later(startIntro, 5000);
+  }
+
+  document.getElementById('start-button').addEventListener('click', () => {
+    initAudio();
+    startIntro();
+  });
+  document.getElementById('skip-button').addEventListener('click', () => {
+    if (mode === 'intro') showGabriel();
+    else if (mode === 'gabriel') startGame();
+    else startIntro();
+  });
+  document.getElementById('close-scring').addEventListener('click', closeScring);
+  scring.addEventListener('click', closeScring);
+  document.getElementById('yell-button').addEventListener('click', yell);
+  document.getElementById('restart-button').addEventListener('click', startIntro);
+  document.getElementById('replay-button').addEventListener('click', startIntro);
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Son & voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (soundOn) initAudio();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.repeat) return;
+    if (mode === 'play' && event.key.toLowerCase() === 's') closeScring();
+    if (mode === 'play' && event.key.toLowerCase() === 't') yell();
+  });
+</script>
+</body>
+</html>
