@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ti Nègue — J’ai cru voir un ovni</title>
+<style>
+  :root {
+    --night: #10182d;
+    --panel: #252d46;
+    --cream: #fff3d6;
+    --muted: #c4cede;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #293c60 0, var(--night) 65%, #090e1b 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  #sound-toggle, .secondary {
+    color: var(--cream); background: #354462; border: 1px solid #687c9c;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(48, 65, 94, .97), rgba(25, 31, 50, .97));
+    border: 1px solid #687c9c; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 900px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.03; margin: 14px 0 20px; }
+  h1 span { color: var(--blue); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, .choice, #next-button, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, .choice:hover, #next-button:hover, #replay-button:hover { filter: brightness(1.08); }
+  .cast { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #354462; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .scene {
+    position: relative; height: 560px; overflow: hidden;
+    border: 1px solid #687c9c; border-radius: 24px;
+    background:
+      radial-gradient(circle at 15% 18%, #fff 0 2px, transparent 3px),
+      radial-gradient(circle at 42% 10%, #fff 0 2px, transparent 3px),
+      radial-gradient(circle at 72% 20%, #fff 0 2px, transparent 3px),
+      radial-gradient(circle at 88% 8%, #fff 0 2px, transparent 3px),
+      linear-gradient(#10182f 0%, #26364f 66%, #253c32 66%, #14251f 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .moon { position: absolute; right: 12%; top: 10%; width: 70px; height: 70px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 35px rgba(255,243,196,.35); }
+  .wall { position: absolute; right: 0; bottom: 70px; width: 18%; height: 250px; background: repeating-linear-gradient(0deg, #4b302d 0 28px, #5d3d35 28px 32px); border-left: 5px solid #2b1b1c; }
+  .sapin { position: absolute; z-index: 3; left: 3%; bottom: 52px; width: 150px; height: 250px; }
+  .sapin-trunk { position: absolute; left: 66px; bottom: 0; width: 18px; height: 70px; background: #4b281b; }
+  .sapin-top, .sapin-mid, .sapin-bottom { position: absolute; left: 50%; transform: translateX(-50%); background: #1f5b45; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .sapin-top { top: 0; width: 90px; height: 110px; }
+  .sapin-mid { top: 70px; width: 130px; height: 120px; }
+  .sapin-bottom { top: 145px; width: 150px; height: 90px; }
+  .sapin-label { position: absolute; left: 50%; bottom: -28px; transform: translateX(-50%); white-space: nowrap; }
+  .character { position: absolute; z-index: 6; bottom: 42px; text-align: center; }
+  .character svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgba(0,0,0,.35)); }
+  .nameplate { display: inline-block; margin-top: -4px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.65); font-size: 11px; font-weight: 900; white-space: nowrap; }
+  .ti { left: 20%; width: 112px; }
+  .gabriel { left: 43%; width: 125px; }
+  .auderygne { right: 20%; width: 135px; }
+  .ufo { position: absolute; z-index: 5; left: 10%; top: 18%; width: 116px; transition: left .8s ease, top .8s ease; }
+  .ufo svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 18px rgba(113,212,208,.8)); }
+  .ufo.moving { left: 62%; top: 22%; animation: ufo-move 2s ease-in-out infinite alternate; }
+  .ufo.flashing { left: 45%; top: 16%; animation: ufo-flash .55s ease-in-out infinite alternate; }
+  .ufo.high { left: 68%; top: 7%; }
+  @keyframes ufo-move { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+  @keyframes ufo-flash { from { filter: brightness(1); } to { filter: brightness(2.2); } }
+  .viewfinder { position: absolute; z-index: 8; inset: 18px; display: none; pointer-events: none; border: 2px solid rgba(255,255,255,.75); border-radius: 12px; }
+  .viewfinder.active { display: block; }
+  .viewfinder::before, .viewfinder::after { content: ""; position: absolute; width: 34px; height: 34px; border-color: var(--orange); border-style: solid; }
+  .viewfinder::before { left: -2px; top: -2px; border-width: 5px 0 0 5px; }
+  .viewfinder::after { right: -2px; bottom: -2px; border-width: 0 5px 5px 0; }
+  .rec { position: absolute; left: 14px; top: 12px; color: #fff; background: rgba(0,0,0,.65); padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 900; }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #687c9c; border-radius: 18px; background: rgba(12,18,32,.9); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  #listen-button { flex: 0 0 auto; padding: 9px 12px; font-size: 13px; }
+  .narration { color: var(--muted); line-height: 1.55; }
+  .clue { margin-top: 12px; padding: 10px 14px; border-left: 4px solid var(--blue); color: var(--blue); background: rgba(113,212,208,.08); font-weight: 900; }
+  .choices { display: grid; gap: 10px; margin-top: 16px; }
+  .choice { width: 100%; text-align: left; border-radius: 14px; background: #354462; color: #fff; box-shadow: none; }
+  .choice:hover { background: #46618a; }
+  .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  #next-button[hidden] { display: none; }
+  .end-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9bacbf; font-size: 12px; text-align: center; }
+  @media (max-width: 760px) {
+    #app { padding: 12px; }
+    .scene { height: 650px; }
+    .sapin { width: 105px; height: 190px; left: 1%; }
+    .sapin-trunk { left: 46px; }
+    .sapin-top { width: 65px; }
+    .sapin-mid { width: 95px; }
+    .sapin-bottom { width: 105px; }
+    .wall { width: 22%; }
+    .ti { width: 84px; left: 20%; bottom: 70px; }
+    .gabriel { width: 96px; left: 44%; bottom: 70px; }
+    .auderygne { width: 100px; right: 4%; bottom: 70px; }
+    .ufo { width: 88px; }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>·</span> J’AI CRU VOIR UN OVNI</div>
+    <button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix</button>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="eyebrow">Enquête nocturne inspirée de la transcription</div>
+        <h1>J’ai cru voir<br><span>un ovni</span></h1>
+        <p>Ti Nègue, son fils Gabriel et Auderygne sont dehors la nuit. Un objet bouge dans le ciel, flash et disparaît.</p>
+        <p>Aide-les à observer, à filmer et à noter les indices. À la fin, découvrir ce que Ti Nègue a cru voir.</p>
+        <div class="cast"><span>Ti Nègue</span><span>Gabriel</span><span>Auderygne</span><span>Objet volant mystérieux</span></div>
+        <button id="start-button" class="primary" type="button">Commencer l’observation</button>
+        <p class="fine">Scène fictive. Les voix sont générées par le navigateur et les sous-titres restent affichés.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>OBSERVATION <strong id="scene-number">1 / 5</strong></span><span>Choisis une action pour avancer.</span></div>
+      <div class="scene" id="scene">
+        <div class="moon" aria-hidden="true"></div>
+        <div class="wall" aria-label="Mur de la maison"></div>
+        <div class="sapin" aria-label="Sapin qui sert de point de repère">
+          <div class="sapin-top"></div><div class="sapin-mid"></div><div class="sapin-bottom"></div><div class="sapin-trunk"></div>
+          <div class="nameplate sapin-label">Sapin</div>
+        </div>
+        <div class="ufo" id="ufo" aria-label="Objet volant mystérieux">
+          <svg viewBox="0 0 180 100" role="img" aria-label="Objet volant avec une coupole lumineuse">
+            <ellipse cx="90" cy="62" rx="76" ry="20" fill="#71d4d0" opacity=".35"/>
+            <path d="M48 54 Q58 12 90 12 Q122 12 132 54 Z" fill="#d9f2f4" stroke="#71d4d0" stroke-width="4"/>
+            <ellipse cx="90" cy="60" rx="82" ry="20" fill="#8fcbd5" stroke="#d9f2f4" stroke-width="4"/>
+            <circle cx="38" cy="64" r="6" fill="#ffb347"/><circle cx="70" cy="72" r="6" fill="#ffb347"/><circle cx="110" cy="72" r="6" fill="#ffb347"/><circle cx="142" cy="64" r="6" fill="#ffb347"/>
+          </svg>
+        </div>
+        <div class="viewfinder" id="viewfinder" aria-hidden="true"><span class="rec">● REC — CIEL</span></div>
+        <div class="character ti" id="ti-figure" aria-label="Ti Nègue">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Ti Nègue, petit et basané avec cheveux gris et moustache noire">
+            <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#b84f3e"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#8d5524"/>
+            <circle cx="63" cy="86" r="10" fill="#8d5524"/><circle cx="157" cy="86" r="10" fill="#8d5524"/>
+            <path d="M64 72 Q62 24 110 22 Q158 24 156 72 L141 53 Q110 37 79 53 Z" fill="#b9b9b9"/>
+            <path d="M65 68 Q54 82 64 101 M155 68 Q166 82 156 101" fill="none" stroke="#b9b9b9" stroke-width="12" stroke-linecap="round"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#6f3d1d"/>
+            <path d="M110 108 Q91 92 74 108 Q91 124 110 112 Q129 124 146 108 Q129 92 110 108" fill="#151515"/>
+            <path d="M94 128 Q110 138 126 128" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Ti Nègue</div>
+        </div>
+        <div class="character gabriel" id="gabriel" aria-label="Gabriel">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Gabriel, cheveux bruns courts et barbe brun foncé">
+            <ellipse cx="110" cy="282" rx="70" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#3b82c4"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#e0ac79" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#e0ac79"/>
+            <circle cx="63" cy="86" r="10" fill="#e0ac79"/><circle cx="157" cy="86" r="10" fill="#e0ac79"/>
+            <path d="M64 72 Q62 28 110 26 Q158 28 156 72 L141 55 Q110 41 79 55 Z" fill="#5a3825"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#bd8357"/>
+            <path d="M76 108 Q80 154 110 160 Q140 154 144 108 Q132 132 110 132 Q88 132 76 108" fill="#3b2418"/>
+            <path d="M94 126 Q110 136 126 126" fill="none" stroke="#e0ac79" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Gabriel</div>
+        </div>
+        <div class="character auderygne" id="auderygne" aria-label="Auderygne">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Auderygne, lunettes, yeux bruns et cheveux bruns">
+            <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+            <path d="M62 144 Q44 194 58 242 L162 242 Q176 194 158 144 Z" fill="#8b5f9e"/>
+            <path d="M78 236 L62 266 M142 236 L158 266" stroke="#29252f" stroke-width="22" stroke-linecap="round"/>
+            <path d="M68 162 Q34 184 42 218 M152 162 Q186 184 178 218" fill="none" stroke="#e0ac79" stroke-width="18" stroke-linecap="round"/>
+            <path d="M58 82 Q48 22 110 18 Q172 22 162 82 L178 174 Q110 198 42 174 Z" fill="#5a3825"/>
+            <circle cx="110" cy="84" r="48" fill="#e0ac79"/>
+            <path d="M64 72 Q64 28 110 26 Q156 28 156 72 L140 54 Q110 40 80 54 Z" fill="#5a3825"/>
+            <circle cx="92" cy="82" r="7" fill="#6b3f2a"/><circle cx="128" cy="82" r="7" fill="#6b3f2a"/>
+            <circle cx="92" cy="82" r="3" fill="#171321"/><circle cx="128" cy="82" r="3" fill="#171321"/>
+            <circle cx="92" cy="82" r="16" fill="none" stroke="#171321" stroke-width="4"/>
+            <circle cx="128" cy="82" r="16" fill="none" stroke="#171321" stroke-width="4"/>
+            <path d="M108 82 L112 82 M76 78 L62 72 M144 78 L158 72" stroke="#171321" stroke-width="4" stroke-linecap="round"/>
+            <path d="M110 88 L104 104 L116 104 Z" fill="#bd8357"/>
+            <path d="M92 120 Q110 132 128 120" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Auderygne</div>
+        </div>
+      </div>
+      <div class="dialogue" aria-live="polite">
+        <div><strong id="dialogue-speaker">Ti Nègue</strong><span id="dialogue-text">Regardons le ciel.</span></div>
+        <button id="listen-button" class="secondary" type="button">↻ Réécouter</button>
+      </div>
+      <p id="narration" class="narration"></p>
+      <div class="clue" id="clue-text">Indice : observer le ciel</div>
+      <div id="choices" class="choices"></div>
+      <div class="controls"><button id="next-button" class="primary" type="button" hidden>Continuer</button></div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2>Ti Nègue a cru voir un ovni</h2>
+        <p>Pour lui, c’était bien un ovni. Gabriel et Auderygne regardent le ciel… le mystère reste ouvert.</p>
+        <button id="replay-button" class="primary" type="button">Rejouer l’observation</button>
+      </div>
+    </section>
+  </main>
+  <footer>Jeu fictif inspiré de la transcription. Aucun ovni n’est confirmé dans cette histoire.</footer>
+</div>
+
+<script>
+  const steps = [
+    {
+      speaker: 'Ti Nègue',
+      text: 'En haut, là, à gauche... dans le ciel!',
+      narration: 'Ti Nègue, Gabriel et Auderygne sont dehors la nuit. Un objet apparaît dans le ciel.',
+      clue: 'Indice noté : en haut à gauche',
+      choices: [
+        { label: 'Regarder en haut à gauche', correct: true, response: 'L’objet est en haut à gauche.' },
+        { label: 'Regarder par terre', correct: false, response: 'Non, c’est dans le ciel.' }
+      ]
+    },
+    {
+      speaker: 'Gabriel',
+      text: 'Je la filme, là. C’est quoi, ça?',
+      narration: 'L’objet se déplace tranquillement de gauche à droite. Gabriel sort son téléphone.',
+      clue: 'Indice noté : de gauche à droite',
+      choices: [
+        { label: 'Le filmer', correct: true, response: 'Gabriel filme l’objet.' },
+        { label: 'Le laisser passer', correct: false, response: 'Ti Nègue ne veut pas le manquer.' }
+      ]
+    },
+    {
+      speaker: 'Auderygne',
+      text: 'Elle vient de flasher.',
+      narration: 'La lumière flash. Ti Nègue doit se placer mieux pour ne pas la manquer.',
+      clue: 'Indice noté : le flash',
+      choices: [
+        { label: 'Se placer près du sapin', correct: true, response: 'Le sapin, ça permet de se situer.' },
+        { label: 'Rester immobile', correct: false, response: 'Il faut changer de position.' }
+      ]
+    },
+    {
+      speaker: 'Ti Nègue',
+      text: 'Ça ne bouge pas comme un avion... c’est un navire?',
+      narration: 'L’objet monte et se déplace d’un point à l’autre. On pense à un drone, puis on change d’avis.',
+      clue: 'Indices notés : avion? navire? drone?',
+      choices: [
+        { label: 'Noter tous les indices', correct: true, response: 'Rien n’est confirmé pour le moment.' },
+        { label: 'Affirmer que c’est un avion', correct: false, response: 'Personne n’est certain.' }
+      ]
+    },
+    {
+      speaker: 'Ti Nègue',
+      text: 'C’est un objet, ça vole. On sait pas c’est quoi.',
+      narration: 'L’objet disparaît. Ti Nègue était convaincu d’avoir vu un ovni.',
+      clue: 'Conclusion : Ti Nègue a cru voir un ovni',
+      choices: [
+        { label: 'Garder le mystère', correct: true, response: 'Ils viennent nous chercher, ils ont compris notre message!' },
+        { label: 'Prouver que c’était un drone', correct: false, response: 'La transcription ne permet pas de trancher.' }
+      ]
+    }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const sceneNumber = document.getElementById('scene-number');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const narration = document.getElementById('narration');
+  const clueText = document.getElementById('clue-text');
+  const choicesContainer = document.getElementById('choices');
+  const nextButton = document.getElementById('next-button');
+  const endPanel = document.getElementById('end-panel');
+  const ufo = document.getElementById('ufo');
+  const viewfinder = document.getElementById('viewfinder');
+  const soundToggle = document.getElementById('sound-toggle');
+  let currentStep = 0;
+  let sceneComplete = false;
+  let soundOn = true;
+  let lastSpoken = '';
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function speak(text, speaker) {
+    if (!soundOn || speaker === 'Scène' || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = speaker === 'Ti Nègue' ? .5 : speaker === 'Auderygne' ? 1.2 : .95;
+    utterance.rate = speaker === 'Ti Nègue' ? 1.65 : 1.05;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function say(text, speaker) {
+    dialogueSpeaker.textContent = speaker;
+    dialogueText.textContent = text;
+    lastSpoken = text;
+    speak(text, speaker);
+  }
+
+  function renderStep() {
+    const step = steps[currentStep];
+    sceneComplete = false;
+    sceneNumber.textContent = `${currentStep + 1} / ${steps.length}`;
+    narration.textContent = step.narration;
+    clueText.textContent = step.clue;
+    nextButton.hidden = true;
+    endPanel.hidden = true;
+    choicesContainer.replaceChildren();
+    ufo.hidden = currentStep === steps.length - 1;
+    ufo.classList.toggle('moving', currentStep === 1);
+    ufo.classList.toggle('flashing', currentStep === 2);
+    ufo.classList.toggle('high', currentStep === 3);
+    viewfinder.classList.toggle('active', currentStep >= 1 && currentStep <= 3);
+    step.choices.forEach((choice, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice';
+      button.dataset.index = String(index);
+      button.textContent = choice.label;
+      button.addEventListener('click', () => choose(index));
+      choicesContainer.appendChild(button);
+    });
+    say(step.text, step.speaker);
+  }
+
+  function choose(index) {
+    if (sceneComplete) return;
+    const step = steps[currentStep];
+    const choice = step.choices[index];
+    if (!choice) return;
+    say(choice.response, step.speaker);
+    if (!choice.correct) return;
+    sceneComplete = true;
+    if (currentStep === steps.length - 1) {
+      endPanel.hidden = false;
+    } else {
+      nextButton.hidden = false;
+    }
+  }
+
+  function nextScene() {
+    if (!sceneComplete || currentStep >= steps.length - 1) return;
+    currentStep += 1;
+    renderStep();
+  }
+
+  function startGame() {
+    currentStep = 0;
+    showScreen('game-screen');
+    renderStep();
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  nextButton.addEventListener('click', nextScene);
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  document.getElementById('listen-button').addEventListener('click', () => {
+    speak(lastSpoken, steps[currentStep].speaker);
+  });
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
