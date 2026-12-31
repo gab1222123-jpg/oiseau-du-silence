@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan de pot à vendre — Michel et Ti Nègue</title>
+<style>
+  :root {
+    --night: #171629;
+    --panel: #292640;
+    --cream: #fff3d6;
+    --muted: #c9c0d8;
+    --orange: #ffb347;
+    --green: #8bd17c;
+    --blue: #71d4d0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #3b3154 0, var(--night) 65%, #0d0c18 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #app { width: min(1050px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  #sound-toggle, .secondary {
+    color: var(--cream); background: #3b3452; border: 1px solid #71648a;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(62, 50, 82, .97), rgba(30, 27, 43, .97));
+    border: 1px solid #71648a; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 850px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.03; margin: 14px 0 20px; }
+  h1 span { color: var(--green); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, #next-button, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, #next-button:hover, #replay-button:hover { filter: brightness(1.08); }
+  .cast { display: flex; gap: 12px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #403654; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .scene {
+    position: relative; height: 440px; overflow: hidden;
+    border: 1px solid #71648a; border-radius: 24px;
+    background: linear-gradient(#8fc7e8 0%, #d9edf2 55%, #6fa34f 55%, #3f6f35 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .scene::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 78% 16%, #fff3c4 0 42px, transparent 44px); opacity: .75; }
+  .ground-line { position: absolute; left: 0; right: 0; top: 55%; height: 4px; background: rgba(255,255,255,.35); }
+  .character { position: absolute; z-index: 5; bottom: 34px; text-align: center; }
+  .character svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgba(0,0,0,.3)); transition: transform .35s ease; }
+  .michel { left: 6%; width: 230px; }
+  .ti { right: 7%; width: 185px; }
+  .nameplate { display: inline-block; margin-top: -4px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.65); font-size: 12px; font-weight: 900; }
+  .ti.celebrate svg { transform: translateY(-14px) rotate(-4deg); }
+  .ti.celebrate .arm-left { transform: rotate(28deg); transform-origin: 62px 142px; }
+  .ti.celebrate .arm-right { transform: rotate(-28deg); transform-origin: 198px 142px; }
+  .plant {
+    position: absolute; z-index: 8; left: 50%; bottom: 40px; width: 142px;
+    transform: translateX(-50%); transition: transform .55s cubic-bezier(.2,.8,.2,1); text-align: center;
+  }
+  .plant.lifted { transform: translate(-50%, -178px) rotate(-8deg); }
+  .plant svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 8px rgba(0,0,0,.25)); }
+  .plant-label { display: inline-block; margin-top: 5px; padding: 4px 9px; border-radius: 999px; color: #fff; background: rgba(0,0,0,.65); font-size: 11px; font-weight: 900; }
+  .female-symbol { display: none; }
+  .plant.female .male-symbol { display: none; }
+  .plant.female .female-symbol { display: block; }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #71648a; border-radius: 18px; background: rgba(18,15,30,.9); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  #listen-button { flex: 0 0 auto; padding: 9px 12px; font-size: 13px; }
+  .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  #next-button[hidden], #end-panel[hidden] { display: none; }
+  .end-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9b8eac; font-size: 12px; text-align: center; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .scene { height: 500px; }
+    .michel { width: 155px; left: 2%; bottom: 80px; }
+    .ti { width: 135px; right: 2%; bottom: 80px; }
+    .plant { width: 105px; bottom: 28px; }
+    .plant.lifted { transform: translate(-50%, -155px) rotate(-8deg); }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">MICHEL <span>&</span> TI NÈGUE</div>
+    <button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix</button>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="eyebrow">Scène comique en trois temps</div>
+        <h1>Plan de pot<br><span>à vendre</span></h1>
+        <p>Michel, le frère de Ti Nègue, est plus grand et costaud, mais il n’a pas de moustache. Ti Nègue, lui, est plus petit avec sa moustache noire.</p>
+        <div class="cast"><span>Michel — le grand frère costaud</span><span>Ti Nègue — le petit avec moustache</span></div>
+        <p>Écoute la réplique de Michel, laisse Ti Nègue réagir, puis regarde de plus près le plan.</p>
+        <button id="start-button" class="primary" type="button">Commencer la scène</button>
+        <p class="fine">Voix générées par le navigateur. La qualité dépend des voix installées sur ton appareil.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>SCÈNE <strong id="scene-number">1 / 3</strong></span><span>Clique sur le bouton pour avancer.</span></div>
+      <div class="scene" id="scene">
+        <div class="ground-line" aria-hidden="true"></div>
+        <div class="character michel" id="michel">
+          <svg viewBox="0 0 260 320" role="img" aria-label="Michel, grand frère costaud sans moustache">
+            <ellipse cx="130" cy="300" rx="95" ry="12" fill="#000" opacity=".22"/>
+            <path d="M48 142 Q20 194 42 268 L218 268 Q240 194 212 142 Z" fill="#315b8a"/>
+            <path d="M58 258 L34 294 M202 258 L226 294" stroke="#29252f" stroke-width="30" stroke-linecap="round"/>
+            <path d="M54 158 Q10 184 26 232 M206 158 Q250 184 234 232" fill="none" stroke="#e0ac79" stroke-width="26" stroke-linecap="round"/>
+            <circle cx="130" cy="82" r="54" fill="#e0ac79"/>
+            <path d="M76 68 Q82 20 130 20 Q178 20 184 68 L164 52 Q130 38 96 52 Z" fill="#6b3f2a"/>
+            <circle cx="108" cy="80" r="5" fill="#171321"/><circle cx="152" cy="80" r="5" fill="#171321"/>
+            <path d="M130 86 L124 102 L136 102 Z" fill="#bd8357"/>
+            <path d="M104 116 Q130 126 156 116" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            <path d="M82 150 Q130 176 178 150" fill="none" stroke="#f1f1f1" stroke-width="8" opacity=".65"/>
+          </svg>
+          <div class="nameplate">Michel</div>
+        </div>
+        <div class="character ti" id="ti-figure">
+          <svg viewBox="0 0 260 300" role="img" aria-label="Ti Nègue, petit avec moustache noire et cheveux gris">
+            <ellipse cx="130" cy="282" rx="82" ry="12" fill="#000" opacity=".22"/>
+            <path d="M70 150 Q50 200 82 244 L184 244 Q204 190 184 150 Z" fill="#4a4a4a"/>
+            <path d="M88 236 L54 274 M172 236 L206 274" stroke="#29252f" stroke-width="28" stroke-linecap="round"/>
+            <path class="arm-left" d="M76 164 Q36 190 48 226" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+            <path class="arm-right" d="M184 164 Q224 190 212 226" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="130" cy="86" r="48" fill="#8d5524"/>
+            <path d="M78 82 Q72 24 130 22 Q188 24 182 82 L164 60 Q130 42 96 60 Z" fill="#d5d5d5"/>
+            <path d="M78 76 Q58 100 78 142 M182 76 Q202 100 182 142" fill="none" stroke="#d5d5d5" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="112" cy="84" r="5" fill="#171321"/><circle cx="148" cy="84" r="5" fill="#171321"/>
+            <path d="M130 89 L124 105 L136 105 Z" fill="#6f3d1d"/>
+            <path d="M100 120 Q130 102 160 120 Q148 140 130 132 Q112 140 100 120" fill="#171321"/>
+            <path d="M110 154 Q130 164 150 154" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Ti Nègue</div>
+        </div>
+        <div class="plant" id="plant">
+          <svg viewBox="0 0 150 190" role="img" aria-label="Plan de pot dans un pot">
+            <path d="M75 92 Q28 70 30 28 Q52 86 75 92" fill="#8bd17c"/>
+            <path d="M75 92 Q122 70 120 24 Q98 82 75 92" fill="#6fbf62"/>
+            <path d="M75 94 Q58 44 76 12 Q94 48 75 94" fill="#a5e89a"/>
+            <path d="M75 94 L75 132" stroke="#4b7d3a" stroke-width="6" stroke-linecap="round"/>
+            <path d="M38 126 L112 126 L102 184 L48 184 Z" fill="#c96f4a" stroke="#7b3f2c" stroke-width="4"/>
+            <path d="M34 120 L116 120 L116 136 L34 136 Z" fill="#e58a5f" stroke="#7b3f2c" stroke-width="4"/>
+            <text class="male-symbol" x="75" y="164" text-anchor="middle" font-size="30" font-weight="900" fill="#fff3d6">♂</text>
+            <text class="female-symbol" x="75" y="164" text-anchor="middle" font-size="30" font-weight="900" fill="#fff3d6">♀</text>
+          </svg>
+          <div class="plant-label" id="plant-label">PLAN MÂLE</div>
+        </div>
+      </div>
+      <div class="dialogue" aria-live="polite">
+        <div><strong id="dialogue-speaker">Michel</strong><span id="dialogue-text">La scène va commencer.</span></div>
+        <button id="listen-button" class="secondary" type="button">↻ Réécouter</button>
+      </div>
+      <div class="controls"><button id="next-button" class="primary" type="button">Ti Nègue réagit</button></div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2>Ah Michel Tabarnak</h2>
+        <p>C’était un plan femelle. Ti Nègue vient de réaliser sa blague.</p>
+        <button id="replay-button" class="primary" type="button">Rejouer la scène</button>
+      </div>
+    </section>
+  </main>
+  <footer>Scène fictive et comique inspirée des répliques fournies.</footer>
+</div>
+
+<script>
+  const steps = [
+    { speaker: 'Michel', text: "ton plan de pot c'tun mâle", action: 'Ti Nègue réagit' },
+    { speaker: 'Ti Nègue', text: 'plan de pot à vendre plan de pot à vendre', action: 'Examiner le plan' },
+    { speaker: 'Ti Nègue', text: 'Ah Michel Tabarnak', action: '' }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const sceneNumber = document.getElementById('scene-number');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const plant = document.getElementById('plant');
+  const plantLabel = document.getElementById('plant-label');
+  const tiFigure = document.getElementById('ti-figure');
+  const nextButton = document.getElementById('next-button');
+  const endPanel = document.getElementById('end-panel');
+  const soundToggle = document.getElementById('sound-toggle');
+  let currentStep = 0;
+  let soundOn = true;
+  let lastSpoken = '';
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function speak(text, speaker) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = speaker === 'Michel' ? 1.05 : .5;
+    utterance.rate = speaker === 'Michel' ? 1.1 : 1.65;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function renderStep() {
+    const step = steps[currentStep];
+    sceneNumber.textContent = `${currentStep + 1} / ${steps.length}`;
+    dialogueSpeaker.textContent = step.speaker;
+    dialogueText.textContent = step.text;
+    lastSpoken = step.text;
+    nextButton.textContent = step.action;
+    nextButton.hidden = currentStep === steps.length - 1;
+    plant.classList.toggle('lifted', currentStep >= 1);
+    plant.classList.toggle('female', currentStep === 2);
+    plantLabel.textContent = currentStep === 2 ? 'PLAN FEMELLE' : 'PLAN MÂLE';
+    tiFigure.classList.toggle('celebrate', currentStep === 1);
+    endPanel.hidden = currentStep !== steps.length - 1;
+    speak(step.text, step.speaker);
+  }
+
+  function startGame() {
+    currentStep = 0;
+    showScreen('game-screen');
+    renderStep();
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  nextButton.addEventListener('click', () => {
+    if (currentStep < steps.length - 1) {
+      currentStep += 1;
+      renderStep();
+    }
+  });
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  document.getElementById('listen-button').addEventListener('click', () => {
+    const step = steps[currentStep];
+    speak(lastSpoken, step.speaker);
+  });
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
