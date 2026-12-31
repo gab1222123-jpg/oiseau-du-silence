@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auderygne — La cour de la rivière</title>
+<style>
+  :root {
+    --night: #151a2c;
+    --panel: #252d46;
+    --cream: #fff3d6;
+    --muted: #c4cede;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #304667 0, var(--night) 65%, #0b101e 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  #sound-toggle, .secondary {
+    color: var(--cream); background: #354462; border: 1px solid #687c9c;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(48, 65, 94, .97), rgba(25, 31, 50, .97));
+    border: 1px solid #687c9c; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 900px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.03; margin: 14px 0 20px; }
+  h1 span { color: var(--blue); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, #next-button, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, #next-button:hover, #replay-button:hover { filter: brightness(1.08); }
+  .cast { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #354462; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .scene {
+    position: relative; height: 560px; overflow: hidden;
+    border: 1px solid #687c9c; border-radius: 24px;
+    background: linear-gradient(#8fc7e8 0%, #d9edf2 52%, #79a65a 52%, #4c7541 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .scene::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 82% 14%, #fff3c4 0 42px, transparent 44px); opacity: .75; }
+  .river { position: absolute; z-index: 1; right: 0; bottom: 0; width: 34%; height: 30%; background: linear-gradient(#4b9fc0, #245373); border-top: 5px solid #d9f2f4; }
+  .river::before, .river::after { content: ""; position: absolute; left: 8%; right: 8%; height: 4px; background: rgba(255,255,255,.45); border-radius: 999px; }
+  .river::before { top: 28%; }
+  .river::after { top: 58%; left: 20%; right: 20%; }
+  .river-label { position: absolute; right: 14px; bottom: 12px; color: #fff; font-size: 12px; font-weight: 900; }
+  .cave { position: absolute; z-index: 3; left: 3%; bottom: 72px; width: 165px; height: 220px; }
+  .cave-body { position: absolute; inset: 0; background: linear-gradient(#8b5e4a, #4b302d); border: 5px solid #2b1b1c; border-radius: 8px; }
+  .cave-roof { position: absolute; z-index: 2; top: -52px; left: -14px; width: 190px; height: 76px; background: #3b2b2b; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .cave-door { position: absolute; z-index: 3; left: 43px; bottom: 0; width: 76px; height: 132px; background: #171321; border: 4px solid #c48b62; border-radius: 38px 38px 0 0; transition: transform .5s ease; transform-origin: left center; }
+  .cave.open .cave-door { transform: rotateY(72deg); }
+  .cave-label, .nameplate, .calendar-label { display: inline-block; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.65); font-size: 11px; font-weight: 900; }
+  .cave-label { position: absolute; z-index: 4; left: 50%; bottom: -30px; transform: translateX(-50%); white-space: nowrap; }
+  .character { position: absolute; z-index: 6; bottom: 42px; text-align: center; }
+  .character svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgba(0,0,0,.3)); transition: transform .4s ease, opacity .4s ease; }
+  .nameplate { margin-top: -4px; white-space: nowrap; }
+  .gabriel { left: 29%; width: 130px; }
+  .auderygne { left: 51%; width: 140px; }
+  .daniel { right: 4%; width: 150px; }
+  .ti { z-index: 5; left: 16%; bottom: 92px; width: 94px; opacity: .78; transition: left .8s ease, bottom .8s ease, opacity .5s ease, transform .8s ease; }
+  .ti.descending { left: 10%; bottom: 28px; opacity: 0; transform: translateY(70px) scale(.72); }
+  .ti.returned { left: 39%; bottom: 42px; width: 112px; opacity: 1; transform: none; }
+  .gabriel.blase svg { transform: rotate(-3deg); }
+  .calendar {
+    position: absolute; z-index: 9; left: 47%; bottom: 132px; width: 126px; padding: 8px;
+    color: #2b1b1c; background: #fff3d6; border: 4px solid #c48b62; border-radius: 8px;
+    box-shadow: 0 12px 24px rgba(0,0,0,.3); text-align: center; transform: rotate(-5deg);
+    animation: calendar-in .5s ease;
+  }
+  @keyframes calendar-in { from { opacity: 0; transform: translateY(30px) rotate(-5deg) scale(.7); } to { opacity: 1; transform: translateY(0) rotate(-5deg) scale(1); } }
+  .calendar-top { padding: 4px; color: #fff; background: #315b8a; font-size: 10px; font-weight: 900; }
+  .calendar strong { display: block; margin: 5px 0; color: #b84f3e; font-size: 30px; line-height: 1; }
+  .calendar span { display: block; font-size: 10px; font-weight: 900; }
+  .calendar-label { margin-top: 6px; color: #fff; background: rgba(0,0,0,.7); }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #687c9c; border-radius: 18px; background: rgba(12,18,32,.9); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  #listen-button { flex: 0 0 auto; padding: 9px 12px; font-size: 13px; }
+  .narration { color: var(--muted); line-height: 1.55; }
+  .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .end-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9bacbf; font-size: 12px; text-align: center; }
+  @media (max-width: 760px) {
+    #app { padding: 12px; }
+    .scene { height: 650px; }
+    .cave { width: 120px; height: 165px; left: 2%; bottom: 120px; }
+    .cave-roof { width: 140px; top: -40px; }
+    .cave-door { left: 32px; width: 56px; height: 100px; }
+    .gabriel { width: 100px; left: 25%; bottom: 70px; }
+    .auderygne { width: 105px; left: 49%; bottom: 70px; }
+    .daniel { width: 112px; right: 2%; bottom: 70px; }
+    .ti { width: 76px; left: 13%; bottom: 150px; }
+    .ti.returned { left: 37%; bottom: 70px; width: 90px; }
+    .calendar { left: 45%; bottom: 190px; width: 100px; }
+    .river { width: 42%; height: 22%; }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">AUDERYGNE <span>·</span> LA COUR DE LA RIVIÈRE</div>
+    <button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix</button>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="eyebrow">Nouvelle scène avec Gabriel et Ti Nègue</div>
+        <h1>Auderygne<br><span>au bord de la rivière</span></h1>
+        <p>Auderygne a des lunettes, des yeux bruns et des cheveux bruns. C’est la blonde de Gabriel, dont le dessin reprend celui du jeu TAYEULE.</p>
+        <p>Elle arrive dans la cour au bord de la rivière et voit Daniel, grand comme Gabriel. Au fond, Ti Nègue attend de voir ce qui va arriver.</p>
+        <div class="cast"><span>Auderygne — lunettes et yeux bruns</span><span>Gabriel — cheveux bruns courts et barbe</span><span>Daniel — grand comme Gabriel</span><span>Ti Nègue — au fond de la cour</span></div>
+        <button id="start-button" class="primary" type="button">Commencer la scène</button>
+        <p class="fine">Voix générées par le navigateur. Les sous-titres restent affichés sans le son.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>ÉTAPE <strong id="scene-number">1 / 4</strong></span><span>Clique sur le bouton pour avancer.</span></div>
+      <div class="scene" id="scene">
+        <div class="river" aria-label="Rivière au bord de la cour"><span class="river-label">Rivière</span></div>
+        <div class="cave" id="cave" aria-label="Cave de Ti Nègue">
+          <div class="cave-roof"></div><div class="cave-body"></div><div class="cave-door"></div><div class="cave-label">Cave</div>
+        </div>
+        <div class="character ti" id="ti-figure" aria-label="Ti Nègue au fond de la cour">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Ti Nègue, petit et basané avec cheveux gris et moustache noire">
+            <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#b84f3e"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#8d5524"/>
+            <circle cx="63" cy="86" r="10" fill="#8d5524"/><circle cx="157" cy="86" r="10" fill="#8d5524"/>
+            <path d="M64 72 Q62 24 110 22 Q158 24 156 72 L141 53 Q110 37 79 53 Z" fill="#b9b9b9"/>
+            <path d="M65 68 Q54 82 64 101 M155 68 Q166 82 156 101" fill="none" stroke="#b9b9b9" stroke-width="12" stroke-linecap="round"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#6f3d1d"/>
+            <path d="M110 108 Q91 92 74 108 Q91 124 110 112 Q129 124 146 108 Q129 92 110 108" fill="#151515"/>
+            <path d="M94 128 Q110 138 126 128" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Ti Nègue</div>
+        </div>
+        <div class="character gabriel" id="gabriel" aria-label="Gabriel, fils de Ti Nègue">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Gabriel, cheveux bruns courts et barbe brun foncé">
+            <ellipse cx="110" cy="282" rx="70" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#3b82c4"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#e0ac79" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#e0ac79"/>
+            <circle cx="63" cy="86" r="10" fill="#e0ac79"/><circle cx="157" cy="86" r="10" fill="#e0ac79"/>
+            <path d="M64 72 Q62 28 110 26 Q158 28 156 72 L141 55 Q110 41 79 55 Z" fill="#5a3825"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#bd8357"/>
+            <path d="M76 108 Q80 154 110 160 Q140 154 144 108 Q132 132 110 132 Q88 132 76 108" fill="#3b2418"/>
+            <path d="M94 126 Q110 136 126 126" fill="none" stroke="#e0ac79" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Gabriel</div>
+        </div>
+        <div class="character auderygne" id="auderygne" aria-label="Auderygne, la blonde de Gabriel">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Auderygne, lunettes, yeux bruns et cheveux bruns">
+            <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+            <path d="M62 144 Q44 194 58 242 L162 242 Q176 194 158 144 Z" fill="#8b5f9e"/>
+            <path d="M78 236 L62 266 M142 236 L158 266" stroke="#29252f" stroke-width="22" stroke-linecap="round"/>
+            <path d="M68 162 Q34 184 42 218 M152 162 Q186 184 178 218" fill="none" stroke="#e0ac79" stroke-width="18" stroke-linecap="round"/>
+            <path d="M58 82 Q48 22 110 18 Q172 22 162 82 L178 174 Q110 198 42 174 Z" fill="#5a3825"/>
+            <circle cx="110" cy="84" r="48" fill="#e0ac79"/>
+            <path d="M64 72 Q64 28 110 26 Q156 28 156 72 L140 54 Q110 40 80 54 Z" fill="#5a3825"/>
+            <circle cx="92" cy="82" r="7" fill="#6b3f2a"/><circle cx="128" cy="82" r="7" fill="#6b3f2a"/>
+            <circle cx="92" cy="82" r="3" fill="#171321"/><circle cx="128" cy="82" r="3" fill="#171321"/>
+            <circle cx="92" cy="82" r="16" fill="none" stroke="#171321" stroke-width="4"/>
+            <circle cx="128" cy="82" r="16" fill="none" stroke="#171321" stroke-width="4"/>
+            <path d="M108 82 L112 82 M76 78 L62 72 M144 78 L158 72" stroke="#171321" stroke-width="4" stroke-linecap="round"/>
+            <path d="M110 88 L104 104 L116 104 Z" fill="#bd8357"/>
+            <path d="M92 120 Q110 132 128 120" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Auderygne</div>
+        </div>
+        <div class="character daniel" id="daniel" aria-label="Daniel, grand comme Gabriel">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Daniel, grand comme Gabriel">
+            <ellipse cx="110" cy="282" rx="70" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#6b4f35"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#e0ac79" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#e0ac79"/>
+            <circle cx="63" cy="86" r="10" fill="#e0ac79"/><circle cx="157" cy="86" r="10" fill="#e0ac79"/>
+            <path d="M64 72 Q62 28 110 26 Q158 28 156 72 L141 55 Q110 41 79 55 Z" fill="#2f2f2f"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#bd8357"/>
+            <path d="M92 120 Q110 132 128 120" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Daniel — grand comme Gabriel</div>
+        </div>
+        <div class="calendar" id="calendar" hidden aria-label="Calendrier 1926 de Charlemagne">
+          <div class="calendar-top">CHARLEMAGNE</div>
+          <strong>1926</strong>
+          <span>INONDATION</span>
+          <div class="calendar-label">CALENDRIER 1926</div>
+        </div>
+      </div>
+      <div class="dialogue" aria-live="polite">
+        <div><strong id="dialogue-speaker">Auderygne</strong><span id="dialogue-text">La scène va commencer.</span></div>
+        <button id="listen-button" class="secondary" type="button">↻ Réécouter</button>
+      </div>
+      <p id="narration" class="narration"></p>
+      <div class="controls"><button id="next-button" class="primary" type="button">Gabriel répond</button></div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2>Inondation de 1926. Jtais là</h2>
+        <p>Ti Nègue est revenu avec son calendrier de Charlemagne.</p>
+        <button id="replay-button" class="primary" type="button">Rejouer la scène</button>
+      </div>
+    </section>
+  </main>
+  <footer>Scène fictive et comique. Gabriel reprend son dessin du jeu TAYEULE.</footer>
+</div>
+
+<script>
+  const steps = [
+    {
+      speaker: 'Auderygne',
+      text: "c'est qui l'itinérant dans le fond de la cour??",
+      narration: 'Auderygne arrive dans la cour au bord de la rivière. Elle voit Daniel, grand comme Gabriel, puis Ti Nègue au fond de la cour.',
+      action: 'Gabriel répond'
+    },
+    {
+      speaker: 'Gabriel',
+      text: "c'est mon père",
+      narration: 'Gabriel répond blasé. Ti Nègue reste au fond de la cour.',
+      action: 'Ti Nègue descend dans la cave'
+    },
+    {
+      speaker: 'Scène',
+      text: 'Ti Nègue descend dans la cave.',
+      narration: 'La porte de la cave s’ouvre et Ti Nègue disparaît dans le fond de la cour.',
+      action: 'Ti Nègue revient'
+    },
+    {
+      speaker: 'Ti Nègue',
+      text: 'inondation de 1926. Jtais là',
+      narration: 'Ti Nègue revient avec un calendrier 1926 de Charlemagne.',
+      action: ''
+    }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const sceneNumber = document.getElementById('scene-number');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const narration = document.getElementById('narration');
+  const nextButton = document.getElementById('next-button');
+  const endPanel = document.getElementById('end-panel');
+  const cave = document.getElementById('cave');
+  const tiFigure = document.getElementById('ti-figure');
+  const gabriel = document.getElementById('gabriel');
+  const calendar = document.getElementById('calendar');
+  const soundToggle = document.getElementById('sound-toggle');
+  let currentStep = 0;
+  let soundOn = true;
+  let lastSpoken = '';
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function speak(text, speaker) {
+    if (!soundOn || speaker === 'Scène' || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = speaker === 'Ti Nègue' ? .5 : speaker === 'Auderygne' ? 1.2 : .95;
+    utterance.rate = speaker === 'Ti Nègue' ? 1.65 : 1.05;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function renderStep() {
+    const step = steps[currentStep];
+    sceneNumber.textContent = `${currentStep + 1} / ${steps.length}`;
+    dialogueSpeaker.textContent = step.speaker;
+    dialogueText.textContent = step.text;
+    narration.textContent = step.narration;
+    lastSpoken = step.text;
+    nextButton.textContent = step.action;
+    nextButton.hidden = currentStep === steps.length - 1;
+    endPanel.hidden = currentStep !== steps.length - 1;
+    cave.classList.toggle('open', currentStep === 2);
+    tiFigure.classList.toggle('descending', currentStep === 2);
+    tiFigure.classList.toggle('returned', currentStep === 3);
+    gabriel.classList.toggle('blase', currentStep === 1);
+    calendar.hidden = currentStep !== 3;
+    speak(step.text, step.speaker);
+  }
+
+  function startGame() {
+    currentStep = 0;
+    showScreen('game-screen');
+    renderStep();
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  nextButton.addEventListener('click', () => {
+    if (currentStep < steps.length - 1) {
+      currentStep += 1;
+      renderStep();
+    }
+  });
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  document.getElementById('listen-button').addEventListener('click', () => {
+    speak(lastSpoken, steps[currentStep].speaker);
+  });
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
