@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ti Nègue — L’Ultime Aventure</title>
+<style>
+  :root {
+    --night: #171629;
+    --panel: #292640;
+    --cream: #fff3d6;
+    --muted: #c9c0d8;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+    --gold: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #3b3154 0, var(--night) 65%, #0d0c18 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  #sound-toggle, #effects-toggle, .secondary {
+    color: var(--cream); background: #3b3452; border: 1px solid #71648a;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(62,50,82,.97), rgba(30,27,43,.97));
+    border: 1px solid #71648a; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .menu-card, .cinematic-card, .quiz-card, .credits-card { max-width: 900px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(38px, 7vw, 68px); line-height: 1.02; margin: 14px 0 20px; }
+  h1 span, h2 span { color: var(--gold); }
+  h2 { line-height: 1.15; }
+  p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .fine { font-size: 12px !important; opacity: .8; }
+  .primary, .choice, .menu-button, #next-button, #replay-button, #cinematic-next, #next-quiz, #replay-quiz, #final-button, #replay-action, #next-chapter, #replay-ultimate, #menu-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, .choice:hover, .menu-button:hover, #next-button:hover, #replay-button:hover, #cinematic-next:hover, #next-quiz:hover, #replay-quiz:hover, #final-button:hover, #replay-action:hover, #next-chapter:hover, #replay-ultimate:hover, #menu-button:hover { filter: brightness(1.08); }
+  .menu-portrait { display: grid; place-items: center; width: 104px; height: 104px; margin-bottom: 20px; border: 4px solid var(--gold); border-radius: 50%; background: #354462; font-size: 58px; }
+  .menu-buttons { display: grid; gap: 12px; max-width: 520px; margin-top: 24px; }
+  .menu-button { text-align: left; }
+  #menu-status { margin-top: 18px; color: var(--gold); font-weight: 900; }
+  .cinematic-art { display: grid; place-items: center; min-height: 210px; margin: 20px 0; border: 1px solid #71648a; border-radius: 20px; background: linear-gradient(#354462, #171321); font-size: 92px; }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #71648a; border-radius: 18px; background: rgba(18,15,30,.9); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .canvas-wrap { position: relative; overflow: hidden; border: 1px solid #71648a; border-radius: 24px; background: #2b1b1c; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+  #game-canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+  #game-message { position: absolute; left: 16px; top: 16px; max-width: calc(100% - 32px); padding: 9px 13px; border-radius: 999px; color: #fff; background: rgba(0,0,0,.7); font-size: 13px; font-weight: 900; pointer-events: none; }
+  .controls-help { color: var(--muted); line-height: 1.5; margin: 14px 0; }
+  .touch-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 520px; margin: 14px auto 0; }
+  .touch-controls button { padding: 12px 8px; border: 1px solid #71648a; border-radius: 12px; color: #fff; background: #354462; font-weight: 900; touch-action: none; }
+  .choices { display: grid; gap: 10px; margin-top: 16px; }
+  .choice { width: 100%; text-align: left; border-radius: 14px; background: #354462; color: #fff; box-shadow: none; }
+  .choice:hover { background: #46618a; }
+  #quiz-feedback { min-height: 28px; margin-top: 14px; color: var(--gold); font-weight: 900; }
+  .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  #next-button[hidden], #next-quiz[hidden], #final-button[hidden], #next-chapter[hidden] { display: none; }
+  .end-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  .credits-list { display: grid; gap: 10px; margin: 22px 0; color: var(--muted); }
+  footer { padding: 22px 0 4px; color: #9b8eac; font-size: 12px; text-align: center; line-height: 1.5; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+    .cinematic-art { min-height: 160px; font-size: 70px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>·</span> L’ULTIME AVENTURE</div>
+    <div class="header-actions"><button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix</button><button id="effects-toggle" type="button" aria-pressed="true">✨ Effets</button></div>
+  </header>
+  <main>
+    <section id="menu-screen" class="screen active">
+      <div class="card menu-card">
+        <div class="menu-portrait" aria-hidden="true">🧔</div>
+        <div class="eyebrow">Hommage complet à Ti Nègue</div>
+        <h1>Ti Nègue<br><span>L’Ultime Aventure</span></h1>
+        <p>Cinématiques vocalisées, aventure d’action dans la cave, quiz sur ses amis et grande finale. Ti Nègue, Gabriel, Auderygne, Michel et Daniel sont réunis.</p>
+        <div class="menu-buttons">
+          <button id="adventure-button" class="menu-button" type="button">1. Aventure dans la cave</button>
+          <button id="quiz-button" class="menu-button" type="button">2. Quiz du village</button>
+          <button id="finale-button" class="menu-button" type="button" disabled>3. Finale — quiz requis</button>
+          <button id="credits-button" class="menu-button secondary" type="button">Crédits</button>
+        </div>
+        <p id="menu-status">Commence par l’aventure pour débloquer la suite.</p>
+      </div>
+    </section>
+
+    <section id="cinematic-screen" class="screen">
+      <div class="card cinematic-card">
+        <div class="eyebrow" id="cinematic-location">La cave</div>
+        <h2 id="cinematic-title">Le grand festival</h2>
+        <div class="cinematic-art" id="cinematic-art" aria-hidden="true">🏠</div>
+        <div class="dialogue"><div><strong id="cinematic-speaker">Ti Nègue</strong><span id="cinematic-text">La cinématique va commencer.</span></div></div>
+        <div class="controls"><button id="cinematic-next" class="primary" type="button">Continuer</button></div>
+      </div>
+    </section>
+
+    <section id="action-screen" class="screen">
+      <div class="hud"><span>OBJETS <strong id="action-score">0 / 5</strong></span><span>TEMPS <strong id="action-time">75</strong></span></div>
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Aventure de Ti Nègue dans la cave"></canvas>
+        <div id="game-message">Papa ti nègue arrive! Ramasse les 5 objets.</div>
+      </div>
+      <p class="controls-help">Flèches ou WASD · glisse sur la carte · ramasse les objets puis va à la scène à droite.</p>
+      <div class="touch-controls" aria-label="Commandes tactiles">
+        <button type="button" data-key="ArrowLeft">←</button><button type="button" data-key="ArrowUp">↑</button><button type="button" data-key="ArrowDown">↓</button><button type="button" data-key="ArrowRight">→</button>
+      </div>
+      <div class="end-panel" id="action-end" hidden>
+        <h2 id="action-end-title">Festival sauvé!</h2>
+        <p id="action-end-text"></p>
+        <div class="controls"><button id="replay-action" class="secondary" type="button">Rejouer l’aventure</button><button id="next-chapter" class="primary" type="button">Passer au quiz</button></div>
+      </div>
+    </section>
+
+    <section id="quiz-screen" class="screen">
+      <div class="card quiz-card">
+        <div class="hud"><span>QUESTION <strong id="quiz-number">1 / 4</strong></span><span id="quiz-score">Score : 0 / 4</span></div>
+        <h2 id="quiz-title">Quiz du village</h2>
+        <p id="quiz-narration"></p>
+        <div id="quiz-choices" class="choices"></div>
+        <div id="quiz-feedback" aria-live="polite"></div>
+        <div class="controls"><button id="next-quiz" class="primary" type="button" hidden>Question suivante</button></div>
+        <div class="end-panel" id="quiz-end" hidden>
+          <h2 id="quiz-end-title">Quiz terminé</h2>
+          <p id="quiz-end-text"></p>
+          <div class="controls"><button id="replay-quiz" class="secondary" type="button">Rejouer le quiz</button><button id="final-button" class="primary" type="button">Voir la finale</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="credits-screen" class="screen">
+      <div class="card credits-card">
+        <div class="eyebrow">Crédits</div>
+        <h1>Merci d’avoir<br><span>joué avec Ti Nègue</span></h1>
+        <div class="credits-list">
+          <span>★ Ti Nègue — le héros au grand cœur</span>
+          <span>★ Gabriel — la voix grave et le fils attentionné</span>
+          <span>★ Auderygne — lunettes, yeux bruns et cheveux bruns</span>
+          <span>★ Michel — le grand frère costaud</span>
+          <span>★ Daniel — l’ami avec les esprits blagueurs</span>
+        </div>
+        <p>Le festival est sauvé grâce à vous. Papa ti nègue arrive!</p>
+        <div class="controls"><button id="menu-button" class="secondary" type="button">Menu principal</button><button id="replay-ultimate" class="primary" type="button">Rejouer l’aventure</button></div>
+      </div>
+    </section>
+  </main>
+  <footer>Jeu fictif et familial — homage à Ti Nègue, Gabriel, Auderygne, Michel et Daniel.</footer>
+</div>
+
+<script>
+  const screens = ['menu-screen', 'cinematic-screen', 'action-screen', 'quiz-screen', 'credits-screen'];
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const soundToggle = document.getElementById('sound-toggle');
+  const effectsToggle = document.getElementById('effects-toggle');
+  const adventureButton = document.getElementById('adventure-button');
+  const quizButton = document.getElementById('quiz-button');
+  const creditsButton = document.getElementById('credits-button');
+  const finaleButton = document.getElementById('finale-button');
+  const menuStatus = document.getElementById('menu-status');
+  const cinematicLocation = document.getElementById('cinematic-location');
+  const cinematicTitle = document.getElementById('cinematic-title');
+  const cinematicArt = document.getElementById('cinematic-art');
+  const cinematicSpeaker = document.getElementById('cinematic-speaker');
+  const cinematicText = document.getElementById('cinematic-text');
+  const cinematicNext = document.getElementById('cinematic-next');
+  const actionScore = document.getElementById('action-score');
+  const actionTime = document.getElementById('action-time');
+  const actionMessage = document.getElementById('game-message');
+  const actionEnd = document.getElementById('action-end');
+  const actionEndTitle = document.getElementById('action-end-title');
+  const actionEndText = document.getElementById('action-end-text');
+  const nextChapter = document.getElementById('next-chapter');
+  const quizNumber = document.getElementById('quiz-number');
+  const quizScoreText = document.getElementById('quiz-score');
+  const quizTitle = document.getElementById('quiz-title');
+  const quizNarration = document.getElementById('quiz-narration');
+  const quizChoices = document.getElementById('quiz-choices');
+  const quizFeedback = document.getElementById('quiz-feedback');
+  const nextQuiz = document.getElementById('next-quiz');
+  const quizEnd = document.getElementById('quiz-end');
+  const quizEndTitle = document.getElementById('quiz-end-title');
+  const quizEndText = document.getElementById('quiz-end-text');
+  const finalButton = document.getElementById('final-button');
+  const keys = Object.create(null);
+  const pointer = { active: false, x: 0, y: 0 };
+  const progress = { actionCompleted: false, quizCompleted: false };
+  let soundOn = true;
+  let cinematicLines = [];
+  let cinematicIndex = 0;
+  let cinematicCallback = null;
+  let quizIndex = 0;
+  let quizScore = 0;
+
+  const introLines = [
+    { location: 'La cave', title: 'Le grand festival', art: '🏠', speaker: 'Ti Nègue', text: 'Papa ti nègue arrive! Le festival est en danger!' },
+    { location: 'La cave', title: 'Les esprits blagueurs', art: '👻', speaker: 'Gabriel', text: 'Les esprits ont volé le bois, le satin et la musique!' },
+    { location: 'La cour', title: 'Les amis réunis', art: '🎉', speaker: 'Auderygne', text: 'Ramasse les cinq objets et sauve le festival!' }
+  ];
+  const finalLines = [
+    { location: 'La scène', title: 'Le grand festival', art: '🎉', speaker: 'Ti Nègue', text: 'Papa ti nègue arrive! Le festival est sauvé!' },
+    { location: 'La scène', title: 'Tous ensemble', art: '🎵', speaker: 'Gabriel', text: 'Gabriel et Auderygne sont fiers de toi!' },
+    { location: 'La scène', title: 'Les amis', art: '🕯️', speaker: 'Michel', text: 'Michel et Daniel sont là pour la fête!' },
+    { location: 'La scène', title: 'Fin', art: '🌟', speaker: 'Ti Nègue', text: 'Par le satin doré et les boiseries, je jure que la fête continue!' }
+  ];
+  const quizQuestions = [
+    {
+      question: 'Comment Ti Nègue est-il décrit?', narration: 'Son apparence est inoubliable.',
+      choices: [
+        { label: 'Petit, cheveux gris et moustache noire', correct: true, response: 'Exactement!' },
+        { label: 'Grand, chauve et sans moustache', correct: false, response: 'Ce n’est pas Ti Nègue.' }
+      ]
+    },
+    {
+      question: 'Qui est Gabriel?', narration: 'La famille de Ti Nègue est importante.',
+      choices: [
+        { label: 'Le fils de Ti Nègue', correct: true, response: 'Oui, Gabriel est son fils.' },
+        { label: 'Le voisin Michel', correct: false, response: 'Michel est le frère de Ti Nègue.' }
+      ]
+    },
+    {
+      question: 'Qui est Auderygne?', narration: 'Elle est la blonde de Gabriel.',
+      choices: [
+        { label: 'La blonde de Gabriel, avec lunettes et cheveux bruns', correct: true, response: 'Bien vu!' },
+        { label: 'La cousine de Daniel', correct: false, response: 'Non, c’est la blonde de Gabriel.' }
+      ]
+    },
+    {
+      question: 'Que fait Michel?', narration: 'Le grand frère de Ti Nègue est costaud.',
+      choices: [
+        { label: 'Le frère grand et costaud de Ti Nègue', correct: true, response: 'Exact!' },
+        { label: 'Le pit bull de la cave', correct: false, response: 'Non, Michel est un humain costaud.' }
+      ]
+    }
+  ];
+
+  const itemPositions = [
+    { x: 170, y: 130, label: 'Bois', icon: '🪵' }, { x: 340, y: 390, label: 'Guimauves', icon: '🍬' },
+    { x: 520, y: 120, label: 'Satin', icon: '🎀' }, { x: 690, y: 380, label: 'Musique', icon: '🎵' },
+    { x: 820, y: 160, label: 'Bulles', icon: '🫧' }
+  ];
+  const npcPositions = [
+    { x: 300, y: 250, name: 'Gabriel', color: '#3b82c4', text: 'Gabriel : Je vous aide!' },
+    { x: 500, y: 300, name: 'Auderygne', color: '#8b5f9e', text: 'Auderygne : Le satin est prêt!' },
+    { x: 700, y: 100, name: 'Michel', color: '#ffb347', text: 'Michel : Gros bras pour le festival!' },
+    { x: 800, y: 420, name: 'Daniel', color: '#6b4f35', text: 'Daniel : Des esprits blagueurs partout!' }
+  ];
+  const spiritPositions = [
+    { x: 420, y: 220, vx: 75, vy: 55 }, { x: 620, y: 420, vx: -65, vy: -45 }, { x: 760, y: 240, vx: 55, vy: -70 }
+  ];
+  const action = {
+    running: false, effects: true, player: { x: 80, y: 270 }, items: [], spirits: [], collected: 0, time: 75, lastTime: 0, animationId: null
+  };
+
+  function showScreen(id) {
+    screens.forEach(screenId => document.getElementById(screenId).classList.toggle('active', screenId === id));
+  }
+
+  function speak(text, speaker) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = speaker === 'Auderygne' ? 1.2 : speaker === 'Daniel' ? .7 : .5;
+    utterance.rate = speaker === 'Ti Nègue' || speaker === 'Gabriel' ? 1.6 : 1.05;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function canFinale() {
+    return progress.actionCompleted && progress.quizCompleted;
+  }
+
+  function updateMenu() {
+    adventureButton.textContent = progress.actionCompleted ? '1. Aventure terminée ✓' : '1. Aventure dans la cave';
+    finaleButton.disabled = !canFinale();
+    finaleButton.textContent = canFinale() ? '3. Finale débloquée' : '3. Finale — aventure et quiz requis';
+    menuStatus.textContent = canFinale() ? 'La finale est débloquée!' : progress.actionCompleted ? 'Aventure terminée. Réussis le quiz pour débloquer la finale.' : 'Commence par l’aventure pour débloquer la suite.';
+  }
+
+  function showCinematic(lines, callback) {
+    cinematicLines = lines;
+    cinematicIndex = 0;
+    cinematicCallback = callback;
+    showScreen('cinematic-screen');
+    renderCinematicLine();
+  }
+
+  function renderCinematicLine() {
+    const line = cinematicLines[cinematicIndex];
+    cinematicLocation.textContent = line.location;
+    cinematicTitle.textContent = line.title;
+    cinematicArt.textContent = line.art;
+    cinematicSpeaker.textContent = line.speaker;
+    cinematicText.textContent = line.text;
+    cinematicNext.textContent = cinematicIndex === cinematicLines.length - 1 ? 'C’est parti!' : 'Continuer';
+    speak(line.text, line.speaker);
+  }
+
+  function nextCinematic() {
+    cinematicIndex += 1;
+    if (cinematicIndex >= cinematicLines.length) {
+      const callback = cinematicCallback;
+      cinematicCallback = null;
+      if (callback) callback();
+    } else {
+      renderCinematicLine();
+    }
+  }
+
+  function beginAction() {
+    if (action.animationId !== null) cancelAnimationFrame(action.animationId);
+    resetAction();
+    showScreen('action-screen');
+    action.running = true;
+    action.animationId = requestAnimationFrame(actionLoop);
+  }
+
+  function startAdventure() {
+    showCinematic(introLines, beginAction);
+  }
+
+  function resetAction() {
+    action.player.x = 80;
+    action.player.y = 270;
+    action.items = itemPositions.map((item, index) => ({ ...item, id: index, collected: false }));
+    action.spirits = spiritPositions.map(spirit => ({ ...spirit }));
+    action.collected = 0;
+    action.time = 75;
+    action.lastTime = 0;
+    actionScore.textContent = '0 / 5';
+    actionTime.textContent = '75';
+    actionMessage.textContent = 'Papa ti nègue arrive! Ramasse les 5 objets.';
+    actionEnd.hidden = true;
+    nextChapter.hidden = true;
+    pointer.active = false;
+    Object.keys(keys).forEach(key => { keys[key] = false; });
+  }
+
+  function endAction(won) {
+    action.running = false;
+    if (action.animationId !== null) cancelAnimationFrame(action.animationId);
+    action.animationId = null;
+    if (won) progress.actionCompleted = true;
+    actionEndTitle.textContent = won ? 'Festival sauvé!' : 'Temps écoulé';
+    actionEndText.textContent = won ? `Ti Nègue a réuni ${action.collected} objets. Le quiz est débloqué!` : 'Reessaie en ramassant les objets plus rapidement.';
+    actionEnd.hidden = false;
+    nextChapter.hidden = !won;
+    updateMenu();
+  }
+
+  function updateAction(delta) {
+    const player = action.player;
+    let dx = 0;
+    let dy = 0;
+    if (keys.ArrowLeft || keys.KeyA) dx -= 1;
+    if (keys.ArrowRight || keys.KeyD) dx += 1;
+    if (keys.ArrowUp || keys.KeyW) dy -= 1;
+    if (keys.ArrowDown || keys.KeyS) dy += 1;
+    if (pointer.active) {
+      dx = pointer.x - player.x;
+      dy = pointer.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 8) { dx = 0; dy = 0; }
+      else { dx /= distance; dy /= distance; }
+    } else if (dx !== 0 || dy !== 0) {
+      const length = Math.hypot(dx, dy);
+      dx /= length;
+      dy /= length;
+    }
+    const speed = 220;
+    player.x = Math.max(30, Math.min(canvas.width - 30, player.x + dx * speed * delta));
+    player.y = Math.max(30, Math.min(canvas.height - 30, player.y + dy * speed * delta));
+    action.items.forEach(item => {
+      if (!item.collected && Math.hypot(player.x - item.x, player.y - item.y) < 34) {
+        item.collected = true;
+        action.collected += 1;
+        actionScore.textContent = `${action.collected} / 5`;
+        actionMessage.textContent = `${item.label} récupéré! ${action.collected} / 5`;
+      }
+    });
+    npcPositions.forEach(npc => {
+      if (Math.hypot(player.x - npc.x, player.y - npc.y) < 46) actionMessage.textContent = npc.text;
+    });
+    action.spirits.forEach(spirit => {
+      spirit.x += spirit.vx * delta;
+      spirit.y += spirit.vy * delta;
+      if (spirit.x < 30 || spirit.x > canvas.width - 30) spirit.vx *= -1;
+      if (spirit.y < 30 || spirit.y > canvas.height - 30) spirit.vy *= -1;
+      spirit.x = Math.max(30, Math.min(canvas.width - 30, spirit.x));
+      spirit.y = Math.max(30, Math.min(canvas.height - 30, spirit.y));
+      if (Math.hypot(player.x - spirit.x, player.y - spirit.y) < 30) {
+        action.time = Math.max(0, action.time - 2);
+        actionMessage.textContent = 'Esprit blagueur! -2 secondes';
+        spirit.x = canvas.width - spirit.x;
+        spirit.y = canvas.height - spirit.y;
+      }
+    });
+    action.time = Math.max(0, action.time - delta);
+    actionTime.textContent = String(Math.ceil(action.time));
+    if (action.collected === 5 && player.x > 850) endAction(true);
+    else if (action.time <= 0) endAction(false);
+  }
+
+  function drawBackground(time) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#3b2b2b');
+    gradient.addColorStop(1, '#171321');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = 'rgba(255,209,102,.18)';
+    ctx.lineWidth = 3;
+    for (let y = 80; y < canvas.height; y += 70) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+    if (!action.effects) return;
+    for (let index = 0; index < 12; index += 1) {
+      const x = (index * 83 + time * 18) % canvas.width;
+      const y = 45 + (index % 4) * 110 + Math.sin(time + index) * 12;
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${(index * 45 + time * 25) % 360}, 85%, 65%, .65)`;
+      ctx.fill();
+    }
+  }
+
+  function drawItems(time) {
+    action.items.forEach(item => {
+      if (item.collected) return;
+      const radius = 25 + Math.sin(time * 3 + item.id) * 3;
+      ctx.beginPath(); ctx.arc(item.x, item.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,209,102,.25)'; ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = '#ffd166'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '28px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText(item.icon, item.x, item.y + 10);
+    });
+  }
+
+  function drawNpcs() {
+    npcPositions.forEach(npc => {
+      ctx.beginPath(); ctx.arc(npc.x, npc.y, 24, 0, Math.PI * 2);
+      ctx.fillStyle = npc.color; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff3d6'; ctx.stroke();
+      ctx.fillStyle = '#171321'; ctx.font = 'bold 18px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText(npc.name.charAt(0), npc.x, npc.y + 6);
+      ctx.fillStyle = '#fff'; ctx.font = '12px Trebuchet MS'; ctx.fillText(npc.name, npc.x, npc.y + 42);
+    });
+  }
+
+  function drawSpirits(time) {
+    action.spirits.forEach(spirit => {
+      ctx.beginPath(); ctx.arc(spirit.x, spirit.y, 18 + Math.sin(time * 4 + spirit.id) * 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(113,212,208,.65)'; ctx.fill();
+      ctx.fillStyle = '#171321'; ctx.beginPath(); ctx.arc(spirit.x - 6, spirit.y - 3, 3, 0, Math.PI * 2); ctx.arc(spirit.x + 6, spirit.y - 3, 3, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  function drawStage(time) {
+    const active = action.collected === 5;
+    ctx.save(); ctx.translate(900, 270 + Math.sin(time * 2) * 6);
+    ctx.strokeStyle = active ? '#9bd49a' : '#ffd166'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillText('SCÈNE', 0, 5); ctx.restore();
+  }
+
+  function drawPlayer() {
+    const player = action.player;
+    ctx.save(); ctx.translate(player.x, player.y);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 26, 24, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b84f3e'; ctx.fillRect(-14, -2, 28, 28);
+    ctx.fillStyle = '#8d5524'; ctx.beginPath(); ctx.arc(0, -18, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b9b9b9'; ctx.beginPath(); ctx.arc(-7, -28, 12, Math.PI, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(7, -28, 12, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#151515'; ctx.fillRect(-10, -12, 20, 5);
+    ctx.fillStyle = '#171321'; ctx.beginPath(); ctx.arc(-6, -20, 2, 0, Math.PI * 2); ctx.arc(6, -20, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAction(time) {
+    drawBackground(time); drawItems(time); drawNpcs(); drawSpirits(time); drawStage(time); drawPlayer();
+  }
+
+  function actionLoop(timestamp) {
+    if (!action.running) return;
+    if (!action.lastTime) action.lastTime = timestamp;
+    const delta = Math.min((timestamp - action.lastTime) / 1000, .05);
+    action.lastTime = timestamp;
+    updateAction(delta);
+    if (!action.running) return;
+    drawAction(timestamp / 1000);
+    action.animationId = requestAnimationFrame(actionLoop);
+  }
+
+  function showQuiz() {
+    quizIndex = 0;
+    quizScore = 0;
+    showScreen('quiz-screen');
+    renderQuiz();
+  }
+
+  function renderQuiz() {
+    const question = quizQuestions[quizIndex];
+    quizNumber.textContent = `${quizIndex + 1} / ${quizQuestions.length}`;
+    quizScoreText.textContent = `Score : ${quizScore} / ${quizQuestions.length}`;
+    quizTitle.textContent = question.question;
+    quizNarration.textContent = question.narration;
+    quizFeedback.textContent = '';
+    nextQuiz.hidden = true;
+    nextQuiz.textContent = quizIndex === quizQuestions.length - 1 ? 'Voir le résultat' : 'Question suivante';
+    quizEnd.hidden = true;
+    quizChoices.replaceChildren();
+    question.choices.forEach((choice, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice';
+      button.dataset.index = String(index);
+      button.textContent = choice.label;
+      button.addEventListener('click', () => chooseQuiz(index));
+      quizChoices.appendChild(button);
+    });
+  }
+
+  function chooseQuiz(index) {
+    if (!nextQuiz.hidden) return;
+    const question = quizQuestions[quizIndex];
+    const choice = question.choices[index];
+    if (!choice) return;
+    quizFeedback.textContent = choice.response;
+    if (!choice.correct) return;
+    quizScore += 1;
+    quizScoreText.textContent = `Score : ${quizScore} / ${quizQuestions.length}`;
+    nextQuiz.hidden = false;
+  }
+
+  function nextQuizQuestion() {
+    if (nextQuiz.hidden) return;
+    if (quizIndex < quizQuestions.length - 1) {
+      quizIndex += 1;
+      renderQuiz();
+    } else {
+      progress.quizCompleted = quizScore >= 3;
+      updateMenu();
+      quizEnd.hidden = false;
+      quizEndTitle.textContent = progress.quizCompleted ? 'Quiz réussi!' : 'Quiz à retenter';
+      quizEndText.textContent = `Score : ${quizScore} / ${quizQuestions.length}. ${canFinale() ? 'La finale est débloquée!' : 'Termine l’aventure et réussis au moins 3 bonnes réponses pour débloquer la finale.'}`;
+      finalButton.hidden = !canFinale();
+    }
+  }
+
+  function showCredits() {
+    showScreen('credits-screen');
+  }
+
+  adventureButton.addEventListener('click', startAdventure);
+  quizButton.addEventListener('click', showQuiz);
+  finaleButton.addEventListener('click', () => showCinematic(finalLines, showCredits));
+  creditsButton.addEventListener('click', showCredits);
+  cinematicNext.addEventListener('click', nextCinematic);
+  document.getElementById('replay-action').addEventListener('click', beginAction);
+  nextChapter.addEventListener('click', showQuiz);
+  nextQuiz.addEventListener('click', nextQuizQuestion);
+  document.getElementById('replay-quiz').addEventListener('click', showQuiz);
+  finalButton.addEventListener('click', () => showCinematic(finalLines, showCredits));
+  document.getElementById('menu-button').addEventListener('click', () => { showScreen('menu-screen'); updateMenu(); });
+  document.getElementById('replay-ultimate').addEventListener('click', startAdventure);
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+  effectsToggle.addEventListener('click', () => {
+    action.effects = !action.effects;
+    effectsToggle.textContent = action.effects ? '✨ Effets' : '◌ Effets réduits';
+    effectsToggle.setAttribute('aria-pressed', String(action.effects));
+  });
+  window.addEventListener('keydown', event => {
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(event.code)) {
+      keys[event.code] = true;
+      event.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', event => { keys[event.code] = false; });
+  function pointerPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = (event.clientX - rect.left) * canvas.width / rect.width;
+    pointer.y = (event.clientY - rect.top) * canvas.height / rect.height;
+  }
+  canvas.addEventListener('pointerdown', event => { pointer.active = true; pointerPosition(event); });
+  canvas.addEventListener('pointermove', event => { if (pointer.active) pointerPosition(event); });
+  canvas.addEventListener('pointerup', () => { pointer.active = false; });
+  canvas.addEventListener('pointercancel', () => { pointer.active = false; });
+  document.querySelectorAll('[data-key]').forEach(button => {
+    const key = button.dataset.key;
+    button.addEventListener('pointerdown', event => { event.preventDefault(); keys[key] = true; });
+    button.addEventListener('pointerup', () => { keys[key] = false; });
+    button.addEventListener('pointerleave', () => { keys[key] = false; });
+    button.addEventListener('pointercancel', () => { keys[key] = false; });
+  });
+  updateMenu();
+</script>
+</body>
+</html>
