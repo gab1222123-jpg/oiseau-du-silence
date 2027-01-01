@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ti Nègue — Le grand festival de la cave</title>
+<style>
+  :root {
+    --night: #171629;
+    --panel: #292640;
+    --cream: #fff3d6;
+    --muted: #c9c0d8;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+    --gold: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #3b3154 0, var(--night) 65%, #0d0c18 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  #effects-toggle, .secondary {
+    color: var(--cream); background: #3b3452; border: 1px solid #71648a;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(62,50,82,.97), rgba(30,27,43,.97));
+    border: 1px solid #71648a; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 960px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.03; margin: 14px 0 20px; }
+  h1 span { color: var(--gold); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, #replay-button:hover { filter: brightness(1.08); }
+  .start-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 28px; align-items: center; }
+  .portrait { display: grid; place-items: center; min-height: 300px; border: 5px solid #171321; border-radius: 22px; background: linear-gradient(#8fc7e8, #d9edf2 60%, #6fa34f 60%); }
+  .portrait svg { width: 88%; height: auto; }
+  .cast { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #403654; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .canvas-wrap { position: relative; overflow: hidden; border: 1px solid #71648a; border-radius: 24px; background: #2b1b1c; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+  #game-canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+  #game-message { position: absolute; left: 16px; top: 16px; max-width: calc(100% - 32px); padding: 9px 13px; border-radius: 999px; color: #fff; background: rgba(0,0,0,.7); font-size: 13px; font-weight: 900; pointer-events: none; }
+  .controls-help { color: var(--muted); line-height: 1.5; margin: 14px 0; }
+  .touch-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 520px; margin: 14px auto 0; }
+  .touch-controls button { padding: 12px 8px; border: 1px solid #71648a; border-radius: 12px; color: #fff; background: #354462; font-weight: 900; touch-action: none; }
+  .end-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9b8eac; font-size: 12px; text-align: center; line-height: 1.5; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .start-grid { grid-template-columns: 1fr; }
+    .portrait { min-height: 230px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>·</span> LE GRAND FESTIVAL</div>
+    <div class="header-actions"><button id="effects-toggle" type="button" aria-pressed="true">✨ Fête visuelle</button></div>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="start-grid">
+          <div class="portrait" aria-label="Ti Nègue avec cheveux gris et moustache noire">
+            <svg viewBox="0 0 260 320" role="img" aria-label="Ti Nègue prêt pour le festival">
+              <ellipse cx="130" cy="296" rx="86" ry="12" fill="#000" opacity=".25"/>
+              <path d="M70 154 Q50 214 78 268 L182 268 Q210 214 190 154 Z" fill="#b84f3e"/>
+              <path d="M88 258 L58 292 M172 258 L202 292" stroke="#29252f" stroke-width="28" stroke-linecap="round"/>
+              <path d="M76 170 Q34 194 44 234 M184 170 Q226 194 216 234" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+              <circle cx="130" cy="88" r="52" fill="#8d5524"/>
+              <circle cx="76" cy="92" r="11" fill="#8d5524"/><circle cx="184" cy="92" r="11" fill="#8d5524"/>
+              <path d="M76 80 Q70 24 130 20 Q190 24 184 80 L164 58 Q130 42 96 58 Z" fill="#b9b9b9"/>
+              <path d="M76 74 Q56 100 76 146 M184 74 Q204 100 184 146" fill="none" stroke="#b9b9b9" stroke-width="18" stroke-linecap="round"/>
+              <path d="M76 66 L184 66 L170 34 L90 34 Z" fill="#ffd166"/>
+              <circle cx="110" cy="88" r="5" fill="#171321"/><circle cx="150" cy="88" r="5" fill="#171321"/>
+              <path d="M130 94 L124 110 L136 110 Z" fill="#6f3d1d"/>
+              <path d="M98 126 Q130 106 162 126 Q150 146 130 138 Q110 146 98 126" fill="#151515"/>
+              <path d="M108 158 L130 214 L152 158" fill="none" stroke="#ffd166" stroke-width="7"/>
+            </svg>
+          </div>
+          <div>
+            <div class="eyebrow">Aventure comique dans la cave</div>
+            <h1>Le grand<br><span>festival</span></h1>
+            <p>Ti Nègue, petit avec ses cheveux gris et sa moustache noire, organise le grand festival de sa cave. Gabriel, Auderygne, Michel et Daniel l’aident.</p>
+            <p>Explore l’atelier, ramasse le bois, les guimauves, le satin, la musique et les bulles, puis rejoins la scène. Évite les esprits blagueurs!</p>
+            <div class="cast"><span>Ti Nègue</span><span>Gabriel</span><span>Auderygne</span><span>Michel</span><span>Daniel</span></div>
+            <button id="start-button" class="primary" type="button">Lancer le festival</button>
+            <p class="fine">Flèches ou WASD · glisse sur la carte · effets visuels purement festifs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>OBJETS <strong id="score">0 / 5</strong></span><span>TEMPS <strong id="time">75</strong></span></div>
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Ti Nègue explore la cave pour le festival"></canvas>
+        <div id="game-message">Papa ti nègue arrive! Ramasse les 5 objets.</div>
+      </div>
+      <p class="controls-help">Flèches ou WASD pour te déplacer · glisse sur la carte · ramasse les objets puis va à la scène à droite.</p>
+      <div class="touch-controls" aria-label="Commandes tactiles">
+        <button type="button" data-key="ArrowLeft">←</button>
+        <button type="button" data-key="ArrowUp">↑</button>
+        <button type="button" data-key="ArrowDown">↓</button>
+        <button type="button" data-key="ArrowRight">→</button>
+      </div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2 id="end-title">Festival sauvé!</h2>
+        <p id="end-text"></p>
+        <button id="replay-button" class="primary" type="button">Rejouer</button>
+      </div>
+    </section>
+  </main>
+  <footer>Jeu fictif avec Ti Nègue et ses amis — les esprits blagueurs sont purement fictifs.</footer>
+</div>
+
+<script>
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const scoreText = document.getElementById('score');
+  const timeText = document.getElementById('time');
+  const message = document.getElementById('game-message');
+  const endPanel = document.getElementById('end-panel');
+  const endTitle = document.getElementById('end-title');
+  const endText = document.getElementById('end-text');
+  const effectsToggle = document.getElementById('effects-toggle');
+  const keys = Object.create(null);
+  const pointer = { active: false, x: 0, y: 0 };
+  const itemPositions = [
+    { x: 170, y: 130, label: 'Bois', icon: '🪵' },
+    { x: 340, y: 390, label: 'Guimauves', icon: '🍬' },
+    { x: 520, y: 120, label: 'Satin', icon: '🎀' },
+    { x: 690, y: 380, label: 'Musique', icon: '🎵' },
+    { x: 820, y: 160, label: 'Bulles', icon: '🫧' }
+  ];
+  const npcPositions = [
+    { x: 300, y: 250, name: 'Gabriel', color: '#3b82c4', text: 'Gabriel : Je vous aide!' },
+    { x: 500, y: 300, name: 'Auderygne', color: '#8b5f9e', text: 'Auderygne : Le satin est prêt!' },
+    { x: 700, y: 100, name: 'Michel', color: '#ffb347', text: 'Michel : Gros bras pour le festival!' },
+    { x: 800, y: 420, name: 'Daniel', color: '#6b4f35', text: 'Daniel : Des esprits blagueurs partout!' }
+  ];
+  const spiritPositions = [
+    { x: 420, y: 220, vx: 75, vy: 55 },
+    { x: 620, y: 420, vx: -65, vy: -45 },
+    { x: 760, y: 240, vx: 55, vy: -70 }
+  ];
+  const state = {
+    running: false,
+    effects: true,
+    player: { x: 80, y: 270 },
+    items: [],
+    spirits: [],
+    collected: 0,
+    time: 75,
+    lastTime: 0,
+    animationId: null
+  };
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function resetGame() {
+    state.player.x = 80;
+    state.player.y = 270;
+    state.items = itemPositions.map((item, index) => ({ ...item, id: index, collected: false }));
+    state.spirits = spiritPositions.map((spirit, index) => ({ ...spirit, id: index }));
+    state.collected = 0;
+    state.time = 75;
+    state.lastTime = 0;
+    scoreText.textContent = '0 / 5';
+    timeText.textContent = '75';
+    message.textContent = 'Papa ti nègue arrive! Ramasse les 5 objets.';
+    endPanel.hidden = true;
+    pointer.active = false;
+    Object.keys(keys).forEach(key => { keys[key] = false; });
+  }
+
+  function startGame() {
+    if (state.animationId !== null) cancelAnimationFrame(state.animationId);
+    resetGame();
+    showScreen('game-screen');
+    state.running = true;
+    state.animationId = requestAnimationFrame(loop);
+  }
+
+  function endGame(won) {
+    state.running = false;
+    if (state.animationId !== null) cancelAnimationFrame(state.animationId);
+    state.animationId = null;
+    endTitle.textContent = won ? 'Festival sauvé!' : 'Temps écoulé';
+    endText.textContent = won ? `Ti Nègue a réuni ${state.collected} objets. Gabriel, Auderygne, Michel et Daniel sont prêts pour la fête!` : 'Reessaie en ramassant les objets plus rapidement.';
+    endPanel.hidden = false;
+  }
+
+  function update(delta) {
+    const player = state.player;
+    let dx = 0;
+    let dy = 0;
+    if (keys.ArrowLeft || keys.KeyA) dx -= 1;
+    if (keys.ArrowRight || keys.KeyD) dx += 1;
+    if (keys.ArrowUp || keys.KeyW) dy -= 1;
+    if (keys.ArrowDown || keys.KeyS) dy += 1;
+    if (pointer.active) {
+      dx = pointer.x - player.x;
+      dy = pointer.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 8) { dx = 0; dy = 0; }
+      else { dx /= distance; dy /= distance; }
+    } else if (dx !== 0 || dy !== 0) {
+      const length = Math.hypot(dx, dy);
+      dx /= length;
+      dy /= length;
+    }
+    const speed = 220;
+    player.x = Math.max(30, Math.min(canvas.width - 30, player.x + dx * speed * delta));
+    player.y = Math.max(30, Math.min(canvas.height - 30, player.y + dy * speed * delta));
+    state.items.forEach(item => {
+      if (!item.collected && Math.hypot(player.x - item.x, player.y - item.y) < 34) {
+        item.collected = true;
+        state.collected += 1;
+        scoreText.textContent = `${state.collected} / 5`;
+        message.textContent = `${item.label} récupéré! ${state.collected} / 5`;
+      }
+    });
+    npcPositions.forEach(npc => {
+      if (Math.hypot(player.x - npc.x, player.y - npc.y) < 46) message.textContent = npc.text;
+    });
+    state.spirits.forEach(spirit => {
+      spirit.x += spirit.vx * delta;
+      spirit.y += spirit.vy * delta;
+      if (spirit.x < 30 || spirit.x > canvas.width - 30) spirit.vx *= -1;
+      if (spirit.y < 30 || spirit.y > canvas.height - 30) spirit.vy *= -1;
+      spirit.x = Math.max(30, Math.min(canvas.width - 30, spirit.x));
+      spirit.y = Math.max(30, Math.min(canvas.height - 30, spirit.y));
+      if (Math.hypot(player.x - spirit.x, player.y - spirit.y) < 30) {
+        state.time = Math.max(0, state.time - 2);
+        message.textContent = 'Esprit blagueur! -2 secondes';
+        spirit.x = canvas.width - spirit.x;
+        spirit.y = canvas.height - spirit.y;
+      }
+    });
+    state.time = Math.max(0, state.time - delta);
+    timeText.textContent = String(Math.ceil(state.time));
+    if (state.collected === 5 && player.x > 850) endGame(true);
+    else if (state.time <= 0) endGame(false);
+  }
+
+  function drawBackground(time) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#3b2b2b');
+    gradient.addColorStop(1, '#171321');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = 'rgba(255,209,102,.18)';
+    ctx.lineWidth = 3;
+    for (let y = 80; y < canvas.height; y += 70) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+    if (!state.effects) return;
+    for (let index = 0; index < 12; index += 1) {
+      const x = (index * 83 + time * 18) % canvas.width;
+      const y = 45 + (index % 4) * 110 + Math.sin(time + index) * 12;
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${(index * 45 + time * 25) % 360}, 85%, 65%, .65)`;
+      ctx.fill();
+    }
+  }
+
+  function drawItems(time) {
+    state.items.forEach(item => {
+      if (item.collected) return;
+      const radius = 25 + Math.sin(time * 3 + item.id) * 3;
+      ctx.beginPath();
+      ctx.arc(item.x, item.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,209,102,.25)';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffd166';
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = '28px Trebuchet MS';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.icon, item.x, item.y + 10);
+    });
+  }
+
+  function drawNpcs() {
+    npcPositions.forEach(npc => {
+      ctx.beginPath();
+      ctx.arc(npc.x, npc.y, 24, 0, Math.PI * 2);
+      ctx.fillStyle = npc.color;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fff3d6';
+      ctx.stroke();
+      ctx.fillStyle = '#171321';
+      ctx.font = 'bold 18px Trebuchet MS';
+      ctx.textAlign = 'center';
+      ctx.fillText(npc.name.charAt(0), npc.x, npc.y + 6);
+      ctx.fillStyle = '#fff';
+      ctx.font = '12px Trebuchet MS';
+      ctx.fillText(npc.name, npc.x, npc.y + 42);
+    });
+  }
+
+  function drawSpirits(time) {
+    state.spirits.forEach(spirit => {
+      ctx.beginPath();
+      ctx.arc(spirit.x, spirit.y, 18 + Math.sin(time * 4 + spirit.id) * 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(113,212,208,.65)';
+      ctx.fill();
+      ctx.fillStyle = '#171321';
+      ctx.beginPath();
+      ctx.arc(spirit.x - 6, spirit.y - 3, 3, 0, Math.PI * 2);
+      ctx.arc(spirit.x + 6, spirit.y - 3, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawStage(time) {
+    const active = state.collected === 5;
+    ctx.save();
+    ctx.translate(900, 270 + Math.sin(time * 2) * 6);
+    ctx.strokeStyle = active ? '#9bd49a' : '#ffd166';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, 48, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 16px Trebuchet MS';
+    ctx.textAlign = 'center';
+    ctx.fillText('SCÈNE', 0, 5);
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    const player = state.player;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 26, 24, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b84f3e';
+    ctx.fillRect(-14, -2, 28, 28);
+    ctx.fillStyle = '#8d5524';
+    ctx.beginPath();
+    ctx.arc(0, -18, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b9b9b9';
+    ctx.beginPath();
+    ctx.arc(-7, -28, 12, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(7, -28, 12, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#151515';
+    ctx.fillRect(-10, -12, 20, 5);
+    ctx.fillStyle = '#171321';
+    ctx.beginPath();
+    ctx.arc(-6, -20, 2, 0, Math.PI * 2);
+    ctx.arc(6, -20, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw(time) {
+    drawBackground(time);
+    drawItems(time);
+    drawNpcs();
+    drawSpirits(time);
+    drawStage(time);
+    drawPlayer();
+  }
+
+  function loop(timestamp) {
+    if (!state.running) return;
+    if (!state.lastTime) state.lastTime = timestamp;
+    const delta = Math.min((timestamp - state.lastTime) / 1000, .05);
+    state.lastTime = timestamp;
+    update(delta);
+    if (!state.running) return;
+    draw(timestamp / 1000);
+    state.animationId = requestAnimationFrame(loop);
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  effectsToggle.addEventListener('click', () => {
+    state.effects = !state.effects;
+    effectsToggle.textContent = state.effects ? '✨ Fête visuelle' : '◌ Fête réduite';
+    effectsToggle.setAttribute('aria-pressed', String(state.effects));
+  });
+  window.addEventListener('keydown', event => {
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(event.code)) {
+      keys[event.code] = true;
+      event.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', event => { keys[event.code] = false; });
+  function pointerPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = (event.clientX - rect.left) * canvas.width / rect.width;
+    pointer.y = (event.clientY - rect.top) * canvas.height / rect.height;
+  }
+  canvas.addEventListener('pointerdown', event => { pointer.active = true; pointerPosition(event); });
+  canvas.addEventListener('pointermove', event => { if (pointer.active) pointerPosition(event); });
+  canvas.addEventListener('pointerup', () => { pointer.active = false; });
+  canvas.addEventListener('pointercancel', () => { pointer.active = false; });
+  document.querySelectorAll('[data-key]').forEach(button => {
+    const key = button.dataset.key;
+    button.addEventListener('pointerdown', event => { event.preventDefault(); keys[key] = true; });
+    button.addEventListener('pointerup', () => { keys[key] = false; });
+    button.addEventListener('pointerleave', () => { keys[key] = false; });
+    button.addEventListener('pointercancel', () => { keys[key] = false; });
+  });
+</script>
+</body>
+</html>
