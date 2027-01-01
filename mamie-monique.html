@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mamie Monique — Le lit double et les marches</title>
+<style>
+  :root {
+    --night: #171629;
+    --panel: #292640;
+    --cream: #fff3d6;
+    --muted: #c9c0d8;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #3b3154 0, var(--night) 65%, #0d0c18 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  #sound-toggle, .secondary {
+    color: var(--cream); background: #3b3452; border: 1px solid #71648a;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(62,50,82,.97), rgba(30,27,43,.97));
+    border: 1px solid #71648a; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 900px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.03; margin: 14px 0 20px; }
+  h1 span { color: var(--blue); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, #next-button, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, #next-button:hover, #replay-button:hover { filter: brightness(1.08); }
+  .cast { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #403654; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .scene {
+    position: relative; height: 600px; overflow: hidden;
+    border: 1px solid #71648a; border-radius: 24px;
+    background: linear-gradient(#8fc7e8 0%, #d9edf2 48%, #b98b62 48%, #6f4c3a 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .upstairs-label { position: absolute; right: 18px; top: 16px; padding: 6px 10px; border-radius: 999px; color: #fff; background: rgba(0,0,0,.55); font-size: 12px; font-weight: 900; }
+  .character { position: absolute; z-index: 6; bottom: 42px; text-align: center; }
+  .character svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgba(0,0,0,.3)); transition: transform .45s ease; }
+  .nameplate { display: inline-block; margin-top: -4px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.65); font-size: 11px; font-weight: 900; white-space: nowrap; }
+  .ti { left: 7%; width: 112px; transition: transform .45s ease; }
+  .ti.trapped { transform: rotate(72deg) translate(34px, 22px); transform-origin: bottom center; }
+  .gabriel { left: 31%; width: 118px; }
+  .auderygne { right: 21%; bottom: 280px; width: 112px; transition: right .8s ease, bottom .8s ease, transform .8s ease; }
+  .auderygne.descending { right: 31%; bottom: 52px; transform: translateY(110px); }
+  .mamie { right: 3%; width: 145px; }
+  .stairs { position: absolute; z-index: 4; left: 35%; bottom: 48px; width: 270px; height: 250px; }
+  .stair-step {
+    position: absolute; display: grid; place-items: center; height: 44px; padding: 0;
+    border: 4px solid #2b1b1c; border-radius: 5px; color: #fff3d6;
+    background: #8b5e4a; font-weight: 900; cursor: pointer; transition: opacity .35s ease, transform .35s ease;
+  }
+  .stair-step:nth-child(1) { left: 0; bottom: 0; width: 230px; }
+  .stair-step:nth-child(2) { left: 35px; bottom: 55px; width: 195px; }
+  .stair-step:nth-child(3) { left: 70px; bottom: 110px; width: 160px; }
+  .stair-step:nth-child(4) { left: 105px; bottom: 165px; width: 125px; }
+  .stair-step.removed { opacity: .16; transform: translateY(18px); }
+  .stair-step.installable { border-style: dashed; background: #4b302d; }
+  .stair-step:disabled { cursor: default; }
+  #step-status { position: absolute; z-index: 5; left: 35%; bottom: 18px; width: 270px; color: #fff; text-align: center; font-size: 12px; font-weight: 900; }
+  #mattress { position: absolute; z-index: 8; left: 35%; top: 74px; width: 230px; transition: transform .8s ease; }
+  #mattress.stuck { animation: stuck .45s ease-in-out infinite alternate; }
+  #mattress.fallen { transform: translate(-190px, 280px) rotate(14deg); }
+  #mattress svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgba(0,0,0,.3)); }
+  @keyframes stuck { from { transform: translateX(-4px) rotate(-2deg); } to { transform: translateX(4px) rotate(2deg); } }
+  #hammer { position: absolute; z-index: 9; left: 20%; bottom: 190px; font-size: 52px; transform: rotate(-25deg); }
+  #hammer.active { animation: hammer .35s ease-in-out infinite alternate; }
+  @keyframes hammer { from { transform: rotate(-35deg) translateY(0); } to { transform: rotate(25deg) translateY(18px); } }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #71648a; border-radius: 18px; background: rgba(18,15,30,.9); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  #listen-button { flex: 0 0 auto; padding: 9px 12px; font-size: 13px; }
+  .narration { color: var(--muted); line-height: 1.55; }
+  .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  #next-button[hidden] { display: none; }
+  .end-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9b8eac; font-size: 12px; text-align: center; line-height: 1.5; }
+  @media (max-width: 760px) {
+    #app { padding: 12px; }
+    .scene { height: 700px; }
+    .ti { width: 84px; left: 3%; bottom: 70px; }
+    .gabriel { width: 90px; left: 28%; bottom: 70px; }
+    .mamie { width: 105px; right: 2%; bottom: 70px; }
+    .auderygne { width: 88px; right: 8%; bottom: 340px; }
+    .auderygne.descending { right: 25%; bottom: 70px; }
+    .stairs { left: 30%; bottom: 80px; transform: scale(.78); transform-origin: left bottom; }
+    #step-status { left: 30%; bottom: 45px; }
+    #mattress { left: 30%; width: 170px; }
+    #mattress.fallen { transform: translate(-120px, 300px) rotate(14deg); }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">MAMIE MONIQUE <span>·</span> LE LIT DOUBLE</div>
+    <button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix</button>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="eyebrow">Nouvelle scène avec Mamie Monique</div>
+        <h1>Le lit double<br><span>et les marches</span></h1>
+        <p>Mamie Monique a des cheveux bruns plutôt courts, avec une permanente. Elle arrive avec le lit double, mais les marches sont trop étroites.</p>
+        <p>Aide Ti Nègue à enlever les marches une par une avec le marteau, puis aide Gabriel à toutes les reclouer pour que Auderygne puisse descendre.</p>
+        <div class="cast"><span>Mamie Monique — permanente brune</span><span>Ti Nègue — marteau</span><span>Gabriel — reclouage</span><span>Auderygne — en haut</span></div>
+        <button id="start-button" class="primary" type="button">Commencer la scène</button>
+        <p class="fine">Scène fictive et comique. Ne pas imiter le marteau ou le transport d’un lit.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>ÉTAPE <strong id="scene-number">1 / 7</strong></span><span id="objective">Observer la scène.</span></div>
+      <div class="scene" id="scene">
+        <div class="upstairs-label">Étage — Auderygne</div>
+        <div id="mattress" class="stuck" aria-label="Lit double">
+          <svg viewBox="0 0 240 120" role="img" aria-label="Matelas double">
+            <path d="M12 38 Q12 18 32 18 L208 18 Q228 18 228 38 L228 92 L12 92 Z" fill="#f1f1f1" stroke="#71648a" stroke-width="5"/>
+            <path d="M12 54 L228 54 M120 18 L120 92" stroke="#c9c0d8" stroke-width="4"/>
+            <path d="M20 92 L20 112 M220 92 L220 112" stroke="#4b302d" stroke-width="10" stroke-linecap="round"/>
+            <text x="120" y="78" text-anchor="middle" font-size="18" font-weight="900" fill="#71648a">LIT DOUBLE</text>
+          </svg>
+        </div>
+        <div class="stairs" id="stairs" aria-label="Escaliers aux marches étroites">
+          <button class="stair-step" type="button" data-step="0">1</button>
+          <button class="stair-step" type="button" data-step="1">2</button>
+          <button class="stair-step" type="button" data-step="2">3</button>
+          <button class="stair-step" type="button" data-step="3">4</button>
+        </div>
+        <div id="step-status"></div>
+        <div id="hammer" hidden aria-hidden="true">🔨</div>
+        <div class="character ti" id="ti-figure" aria-label="Ti Nègue">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Ti Nègue, petit et basané avec cheveux gris et moustache noire">
+            <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#b84f3e"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#8d5524"/>
+            <circle cx="63" cy="86" r="10" fill="#8d5524"/><circle cx="157" cy="86" r="10" fill="#8d5524"/>
+            <path d="M64 72 Q62 24 110 22 Q158 24 156 72 L141 53 Q110 37 79 53 Z" fill="#b9b9b9"/>
+            <path d="M65 68 Q54 82 64 101 M155 68 Q166 82 156 101" fill="none" stroke="#b9b9b9" stroke-width="12" stroke-linecap="round"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#6f3d1d"/>
+            <path d="M110 108 Q91 92 74 108 Q91 124 110 112 Q129 124 146 108 Q129 92 110 108" fill="#151515"/>
+            <path d="M94 128 Q110 138 126 128" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Ti Nègue</div>
+        </div>
+        <div class="character gabriel" id="gabriel" aria-label="Gabriel">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Gabriel, cheveux bruns courts et barbe brun foncé">
+            <ellipse cx="110" cy="282" rx="70" ry="12" fill="#000" opacity=".3"/>
+            <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#3b82c4"/>
+            <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#e0ac79" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="110" cy="82" r="48" fill="#e0ac79"/>
+            <circle cx="63" cy="86" r="10" fill="#e0ac79"/><circle cx="157" cy="86" r="10" fill="#e0ac79"/>
+            <path d="M64 72 Q62 28 110 26 Q158 28 156 72 L141 55 Q110 41 79 55 Z" fill="#5a3825"/>
+            <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+            <path d="M110 85 L104 101 L116 101 Z" fill="#bd8357"/>
+            <path d="M76 108 Q80 154 110 160 Q140 154 144 108 Q132 132 110 132 Q88 132 76 108" fill="#3b2418"/>
+            <path d="M94 126 Q110 136 126 126" fill="none" stroke="#e0ac79" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Gabriel</div>
+        </div>
+        <div class="character auderygne" id="auderygne" aria-label="Auderygne en haut des marches">
+          <svg viewBox="0 0 220 300" role="img" aria-label="Auderygne, lunettes, yeux bruns et cheveux bruns">
+            <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+            <path d="M62 144 Q44 194 58 242 L162 242 Q176 194 158 144 Z" fill="#8b5f9e"/>
+            <path d="M78 236 L62 266 M142 236 L158 266" stroke="#29252f" stroke-width="22" stroke-linecap="round"/>
+            <path d="M68 162 Q34 184 42 218 M152 162 Q186 184 178 218" fill="none" stroke="#e0ac79" stroke-width="18" stroke-linecap="round"/>
+            <path d="M58 82 Q48 22 110 18 Q172 22 162 82 L178 174 Q110 198 42 174 Z" fill="#5a3825"/>
+            <circle cx="110" cy="84" r="48" fill="#e0ac79"/>
+            <path d="M64 72 Q64 28 110 26 Q156 28 156 72 L140 54 Q110 40 80 54 Z" fill="#5a3825"/>
+            <circle cx="92" cy="82" r="7" fill="#6b3f2a"/><circle cx="128" cy="82" r="7" fill="#6b3f2a"/>
+            <circle cx="92" cy="82" r="3" fill="#171321"/><circle cx="128" cy="82" r="3" fill="#171321"/>
+            <circle cx="92" cy="82" r="16" fill="none" stroke="#171321" stroke-width="4"/>
+            <circle cx="128" cy="82" r="16" fill="none" stroke="#171321" stroke-width="4"/>
+            <path d="M108 82 L112 82 M76 78 L62 72 M144 78 L158 72" stroke="#171321" stroke-width="4" stroke-linecap="round"/>
+            <path d="M110 88 L104 104 L116 104 Z" fill="#bd8357"/>
+            <path d="M92 120 Q110 132 128 120" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div class="nameplate">Auderygne</div>
+        </div>
+        <div class="character mamie" id="mamie" aria-label="Mamie Monique">
+          <svg viewBox="0 0 240 300" role="img" aria-label="Mamie Monique, cheveux bruns courts avec permanente">
+            <ellipse cx="120" cy="282" rx="78" ry="12" fill="#000" opacity=".3"/>
+            <path d="M62 144 Q42 198 58 248 L182 248 Q198 198 178 144 Z" fill="#8b5f9e"/>
+            <path d="M82 240 L66 270 M158 240 L174 270" stroke="#29252f" stroke-width="23" stroke-linecap="round"/>
+            <path d="M68 162 Q34 184 42 218 M172 162 Q206 184 198 218" fill="none" stroke="#e0ac79" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="120" cy="86" r="50" fill="#e0ac79"/>
+            <path d="M70 78 Q66 26 120 22 Q174 26 170 78 L154 58 Q120 42 86 58 Z" fill="#5a3825"/>
+            <circle cx="72" cy="58" r="15" fill="#5a3825"/><circle cx="94" cy="38" r="16" fill="#5a3825"/><circle cx="120" cy="30" r="16" fill="#5a3825"/><circle cx="146" cy="38" r="16" fill="#5a3825"/><circle cx="168" cy="58" r="15" fill="#5a3825"/>
+            <circle cx="72" cy="82" r="14" fill="#5a3825"/><circle cx="168" cy="82" r="14" fill="#5a3825"/>
+            <circle cx="102" cy="84" r="5" fill="#171321"/><circle cx="138" cy="84" r="5" fill="#171321"/>
+            <path d="M120 90 L114 106 L126 106 Z" fill="#bd8357"/>
+            <path d="M98 122 Q120 136 142 122" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="90" cy="176" r="7" fill="#ffb347"/><circle cx="150" cy="196" r="7" fill="#ffb347"/><circle cx="104" cy="218" r="7" fill="#ffb347"/>
+          </svg>
+          <div class="nameplate">Mamie Monique</div>
+        </div>
+      </div>
+      <div class="dialogue" aria-live="polite">
+        <div><strong id="dialogue-speaker">Scène</strong><span id="dialogue-text">La scène va commencer.</span></div>
+        <button id="listen-button" class="secondary" type="button">↻ Réécouter</button>
+      </div>
+      <p id="narration" class="narration"></p>
+      <div class="controls"><button id="next-button" class="primary" type="button">Ti Nègue prend le marteau</button></div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2>Auderygne descend</h2>
+        <p>Gabriel a recloué toutes les marches une par une. La scène est terminée.</p>
+        <button id="replay-button" class="primary" type="button">Rejouer la scène</button>
+      </div>
+    </section>
+  </main>
+  <footer>Scène fictive et comique avec Mamie Monique, Ti Nègue, Gabriel et Auderygne.</footer>
+</div>
+
+<script>
+  const scenes = [
+    {
+      id: 'intro', speaker: 'Scène',
+      text: 'Le lit double ne passe pas dans les marches étroites.',
+      narration: 'Mamie Monique arrive avec un lit double. Il faut le passer d’en haut vers le bas, mais ça ne passe pas.',
+      action: 'Ti Nègue prend le marteau'
+    },
+    {
+      id: 'remove', speaker: 'Scène',
+      text: 'Ti Nègue prend le marteau.',
+      narration: 'Clique sur chaque marche pour l’enlever un par un avec le marteau.',
+      action: 'Le matelas tombe', interactive: true
+    },
+    {
+      id: 'fall', speaker: 'Ti Nègue',
+      text: "ESTI D'CALISS, D'ESTI D'CALISS",
+      narration: 'Une fois toutes les marches ôtées, le matelas tombe sur Ti Nègue, pris dans le coin.',
+      action: 'Mamie Monique répond'
+    },
+    {
+      id: 'mamie', speaker: 'Mamie Monique',
+      text: 'tu sacres donc ben toé caliss',
+      narration: 'Mamie Monique répond à Ti Nègue.',
+      action: 'Auderygne est en haut'
+    },
+    {
+      id: 'hot', speaker: 'Auderygne',
+      text: "j'ai chaud",
+      narration: 'Auderygne est prise en haut des escaliers.',
+      action: 'Gabriel recloue les marches'
+    },
+    {
+      id: 'reinstall', speaker: 'Gabriel',
+      text: 'Je recloue les marches une par une.',
+      narration: 'Clique sur chaque emplacement pour que Gabriel recloue les marches une par une.',
+      action: 'Auderygne descend', interactive: true
+    },
+    {
+      id: 'descend', speaker: 'Scène',
+      text: 'Auderygne descend les marches.',
+      narration: 'Toutes les marches sont recloées. Auderygne peut enfin descendre.',
+      action: '', final: true
+    }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const sceneNumber = document.getElementById('scene-number');
+  const objective = document.getElementById('objective');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const narration = document.getElementById('narration');
+  const nextButton = document.getElementById('next-button');
+  const endPanel = document.getElementById('end-panel');
+  const mattress = document.getElementById('mattress');
+  const tiFigure = document.getElementById('ti-figure');
+  const auderygne = document.getElementById('auderygne');
+  const hammer = document.getElementById('hammer');
+  const stepStatus = document.getElementById('step-status');
+  const stairButtons = Array.from(document.querySelectorAll('.stair-step'));
+  const soundToggle = document.getElementById('sound-toggle');
+  let currentScene = 0;
+  let stairMode = 'none';
+  let stairState = [false, false, false, false];
+  let soundOn = true;
+  let lastSpoken = '';
+  let lastSpeaker = 'Scène';
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function speak(text, speaker) {
+    if (!soundOn || speaker === 'Scène' || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = speaker === 'Ti Nègue' ? .5 : speaker === 'Auderygne' ? 1.2 : 1.05;
+    utterance.rate = speaker === 'Ti Nègue' ? 1.65 : 1.05;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function say(text, speaker) {
+    dialogueSpeaker.textContent = speaker;
+    dialogueText.textContent = text;
+    lastSpoken = text;
+    lastSpeaker = speaker;
+    speak(text, speaker);
+  }
+
+  function updateStairs() {
+    const removedCount = stairState.filter(Boolean).length;
+    stairButtons.forEach((button, index) => {
+      const missing = stairState[index];
+      button.disabled = stairMode === 'none' || (stairMode === 'remove' && missing) || (stairMode === 'install' && !missing);
+      button.classList.toggle('removed', missing);
+      button.classList.toggle('installable', stairMode === 'install' && missing);
+      button.textContent = stairMode === 'install' ? (missing ? '+' : '✓') : String(index + 1);
+    });
+    if (stairMode === 'remove') {
+      stepStatus.textContent = `Marches enlevées : ${removedCount} / 4`;
+      if (removedCount === 4) nextButton.hidden = false;
+    } else if (stairMode === 'install') {
+      stepStatus.textContent = `Marches reclouées : ${4 - removedCount} / 4`;
+      if (removedCount === 0) nextButton.hidden = false;
+    } else {
+      stepStatus.textContent = '';
+    }
+  }
+
+  function renderScene() {
+    const scene = scenes[currentScene];
+    sceneNumber.textContent = `${currentScene + 1} / ${scenes.length}`;
+    objective.textContent = scene.narration;
+    narration.textContent = scene.narration;
+    nextButton.textContent = scene.action;
+    nextButton.hidden = Boolean(scene.interactive || scene.final);
+    endPanel.hidden = !scene.final;
+    hammer.hidden = scene.id !== 'remove';
+    hammer.classList.toggle('active', scene.id === 'remove');
+    mattress.classList.toggle('stuck', scene.id === 'intro');
+    mattress.classList.toggle('fallen', currentScene >= 2);
+    tiFigure.classList.toggle('trapped', currentScene >= 2);
+    auderygne.classList.toggle('descending', scene.id === 'descend');
+    if (scene.id === 'remove') {
+      stairMode = 'remove';
+      stairState = [false, false, false, false];
+    } else if (scene.id === 'reinstall') {
+      stairMode = 'install';
+      stairState = [true, true, true, true];
+    } else if (currentScene >= 2 && currentScene <= 5) {
+      stairMode = 'none';
+      stairState = [true, true, true, true];
+    } else {
+      stairMode = 'none';
+      stairState = [false, false, false, false];
+    }
+    updateStairs();
+    say(scene.text, scene.speaker);
+  }
+
+  function handleStair(index) {
+    if (stairMode === 'remove' && !stairState[index]) {
+      stairState[index] = true;
+      if (stairState.filter(Boolean).length === 1) say("le beau père y'est en forme!", 'Ti Nègue');
+    } else if (stairMode === 'install' && stairState[index]) {
+      stairState[index] = false;
+    } else {
+      return;
+    }
+    updateStairs();
+  }
+
+  function startGame() {
+    currentScene = 0;
+    showScreen('game-screen');
+    renderScene();
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  nextButton.addEventListener('click', () => {
+    if (currentScene < scenes.length - 1) {
+      currentScene += 1;
+      renderScene();
+    }
+  });
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  stairButtons.forEach((button, index) => button.addEventListener('click', () => handleStair(index)));
+  document.getElementById('listen-button').addEventListener('click', () => speak(lastSpoken, lastSpeaker));
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
