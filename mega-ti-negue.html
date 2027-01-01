@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ti Nègue — L’Ultime : toute une vie en un mega jeu</title>
+<style>
+  :root {
+    --night: #10182d;
+    --panel: #252d46;
+    --cream: #fff3d6;
+    --muted: #c4cede;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #354c70 0, var(--night) 65%, #090e1b 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  a { color: inherit; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  #sound-toggle, .secondary {
+    display: inline-block; color: var(--cream); background: #354462; border: 1px solid #687c9c;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer; text-decoration: none;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(48,65,94,.97), rgba(25,31,50,.97));
+    border: 1px solid #687c9c; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 900px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(38px, 7vw, 68px); line-height: 1.02; margin: 14px 0 20px; }
+  h1 span { color: var(--orange); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, .choice, #next-button, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, .choice:hover, #next-button:hover, #replay-button:hover { filter: brightness(1.08); }
+  .cast { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #354462; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .progress { height: 10px; overflow: hidden; border-radius: 999px; background: #0c1728; margin-bottom: 14px; }
+  .progress span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--blue), var(--orange)); transition: width .35s ease; }
+  .mega-scene {
+    position: relative; min-height: 310px; overflow: hidden; padding: 26px;
+    border: 1px solid #687c9c; border-radius: 24px;
+    background:
+      radial-gradient(circle at 15% 18%, #fff 0 2px, transparent 3px),
+      radial-gradient(circle at 72% 12%, #fff 0 2px, transparent 3px),
+      linear-gradient(#11182f 0%, #26364f 65%, #253c32 65%, #14251f 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .scene-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .level-title { max-width: 65%; }
+  .level-title span { display: block; color: var(--orange); font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; }
+  .level-title h2 { margin: 8px 0 0; font-size: clamp(25px, 4vw, 38px); line-height: 1.1; }
+  .level-prop { min-width: 120px; text-align: center; font-size: 74px; line-height: 1; filter: drop-shadow(0 12px 12px rgba(0,0,0,.35)); }
+  .level-prop small { display: block; margin-top: 10px; color: #fff; font-size: 12px; font-weight: 900; }
+  .mega-characters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 50px; }
+  .mega-character { width: 82px; text-align: center; }
+  .avatar { display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 6px; border: 3px solid #fff3d6; border-radius: 50%; color: #171321; background: var(--blue); font-size: 25px; font-weight: 900; box-shadow: 0 8px 18px rgba(0,0,0,.3); }
+  .mega-character:nth-child(2) .avatar { background: #8fc7e8; }
+  .mega-character:nth-child(3) .avatar { background: #d6a6e8; }
+  .mega-character:nth-child(4) .avatar { background: #ffb347; }
+  .mega-character:nth-child(5) .avatar { background: #9bd49a; }
+  .mega-character small { display: block; color: #fff; font-size: 10px; font-weight: 900; line-height: 1.2; }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #687c9c; border-radius: 18px; background: rgba(12,18,32,.9); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  #listen-button { flex: 0 0 auto; padding: 9px 12px; font-size: 13px; }
+  .narration { color: var(--muted); line-height: 1.55; }
+  .choices { display: grid; gap: 10px; margin-top: 16px; }
+  .choice { width: 100%; text-align: left; border-radius: 14px; background: #354462; color: #fff; box-shadow: none; }
+  .choice:hover { background: #46618a; }
+  .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  #next-button[hidden] { display: none; }
+  .end-panel { margin-top: 16px; padding: 22px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; font-size: 28px; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9bacbf; font-size: 12px; text-align: center; line-height: 1.5; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .level-title { max-width: 100%; }
+    .level-prop { font-size: 58px; }
+    .mega-characters { margin-top: 28px; }
+    .mega-character { width: 68px; }
+    .avatar { width: 50px; height: 50px; font-size: 20px; }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>·</span> L’ULTIME</div>
+    <div class="header-actions">
+      <a class="secondary" href="https://htmlpreview.github.io/?https://github.com/gab1222123-jpg/oiseau-du-silence/blob/vibe/portail-ti-negue-8465b0/portail-ti-negue.html" target="_blank" rel="noopener">← Portail</a>
+      <button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix</button>
+    </div>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="eyebrow">Le mega jeu ultime</div>
+        <h1>Toute une vie<br><span>en un mega jeu</span></h1>
+        <p>Ti Nègue réunit toute sa vie en sept mini-défis : la cave, Boyardee, Jacques Savoie, Monsieur Labranche, Michel, l’ovni et le McDo final.</p>
+        <p>Gabriel, Auderygne, Jacques, Labranche, Michel, Daniel et Bob Ross font tous partie de la grande finale.</p>
+        <div class="cast"><span>7 étapes</span><span>Score</span><span>Tous les personnages</span><span>Une finale au feu</span></div>
+        <button id="start-button" class="primary" type="button">Lancer le mega jeu</button>
+        <p class="fine">Jeu fictif et comique. Les voix sont générées par le navigateur.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>ÉTAPE <strong id="scene-number">1 / 7</strong></span><span id="score">Score : 0 / 7</span></div>
+      <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+      <div class="mega-scene" id="mega-scene">
+        <div class="scene-top">
+          <div class="level-title"><span id="level-kicker">AVENTURE 1</span><h2 id="level-title">La cave et le scring</h2></div>
+          <div class="level-prop" id="level-prop" aria-hidden="true"><span id="prop-emoji">🚪</span><small id="prop-label">Scring</small></div>
+        </div>
+        <div class="mega-characters" aria-label="Les personnages de Ti Nègue">
+          <div class="mega-character"><div class="avatar">T</div><small>Ti Nègue</small></div>
+          <div class="mega-character"><div class="avatar">G</div><small>Gabriel</small></div>
+          <div class="mega-character"><div class="avatar">A</div><small>Auderygne</small></div>
+          <div class="mega-character"><div class="avatar">J</div><small>Jacques</small></div>
+          <div class="mega-character"><div class="avatar">L</div><small>Labranche</small></div>
+        </div>
+      </div>
+      <div class="dialogue" aria-live="polite">
+        <div><strong id="dialogue-speaker">Gabriel</strong><span id="dialogue-text">La grande aventure commence.</span></div>
+        <button id="listen-button" class="secondary" type="button">↻ Réécouter</button>
+      </div>
+      <p id="narration" class="narration"></p>
+      <div id="choices" class="choices"></div>
+      <div class="controls"><button id="next-button" class="primary" type="button" hidden>Continuer</button></div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2>Toute une vie en un mega jeu</h2>
+        <p>Ti Nègue, Gabriel, Auderygne, Jacques, Labranche, Michel, Daniel et Bob Ross se retrouvent au feu. Le Grand Mélange est complet.</p>
+        <button id="replay-button" class="primary" type="button">Rejouer le mega jeu</button>
+      </div>
+    </section>
+  </main>
+  <footer>Mega jeu fictif réunissant les aventures du projet oiseau-du-silence.</footer>
+</div>
+
+<script>
+  const levels = [
+    {
+      title: 'La cave et le scring', prop: '🚪', propLabel: 'Scring', speaker: 'Gabriel',
+      text: 'Ferme le scring, puis crie TAYEULE!',
+      narration: 'Ti Nègue et Gabriel reprennent la cave et le pit bull.',
+      choices: [
+        { label: 'Fermer le scring et crier TAYEULE', correct: true, response: 'TAYEULE! Le pit bull recule.' },
+        { label: 'Laisser le scring ouvert', correct: false, response: 'Il faut fermer le scring.' }
+      ]
+    },
+    {
+      title: 'Boyardee au feu', prop: '🔥', propLabel: 'Boyardee', speaker: 'Ti Nègue',
+      text: 'Boyardee au feu, guimauves prêtes!',
+      narration: 'Le feu de Ti Nègue retrouve ses guimauves et son dépanneur.',
+      choices: [
+        { label: 'Préparer les guimauves', correct: true, response: 'Boyardee est prêt!' },
+        { label: 'Laisser le feu éteint', correct: false, response: 'Il faut rallumer le feu.' }
+      ]
+    },
+    {
+      title: 'Jacques Savoie et le vent', prop: '💨', propLabel: 'Le vent', speaker: 'Jacques Savoie',
+      text: "Ce n'est pas la boisson, c'est le vent.",
+      narration: 'Jacques est à genoux. Ti Nègue doit l’aider à se relever.',
+      choices: [
+        { label: 'Aider Jacques à se relever', correct: true, response: 'La touche la touche... le vent y était là.' },
+        { label: 'Laisser Jacques à genoux', correct: false, response: 'Il faut l’aider à se relever.' }
+      ]
+    },
+    {
+      title: 'Monsieur Labranche et la glace', prop: '🐟', propLabel: 'Doré', speaker: 'Ti Nègue',
+      text: 'Il fallait pas paniquer.',
+      narration: 'Monsieur Labranche revit la dérive, les fusées et l’hélicoptère.',
+      choices: [
+        { label: 'Rester calme et attendre les secours', correct: true, response: 'Les secours sont là... numéro un!' },
+        { label: 'Paniquer', correct: false, response: 'Il fallait pas paniquer.' }
+      ]
+    },
+    {
+      title: 'Michel et le plan femelle', prop: '🌱', propLabel: 'Plan', speaker: 'Michel',
+      text: "ton plan de pot c'tun mâle",
+      narration: 'Michel est là, plus grand et costaud, sans moustache.',
+      choices: [
+        { label: 'Examiner le plan de près', correct: true, response: 'C’est un plan femelle. Ah Michel Tabarnak.' },
+        { label: 'Croire Michel sans regarder', correct: false, response: 'Regarde de plus près.' }
+      ]
+    },
+    {
+      title: 'Auderygne et l’ovni', prop: '🛸', propLabel: 'Mystère', speaker: 'Gabriel',
+      text: 'Je la filme, là. C’est quoi, ça?',
+      narration: 'Gabriel et Auderygne observent l’objet avec Ti Nègue.',
+      choices: [
+        { label: 'Filmer l’objet dans le ciel', correct: true, response: 'Peut-être un ovni... ou un drone.' },
+        { label: 'Ignorer le ciel', correct: false, response: 'Ti Nègue ne veut pas le manquer.' }
+      ]
+    },
+    {
+      title: 'Le McDo ultime', prop: '🍔', propLabel: 'McDo', speaker: 'Ti Nègue',
+      text: 'Ton McDo Va Tomber Ton McDo va tomber',
+      narration: 'Tout le monde se retrouve autour du feu pour la grande finale.',
+      choices: [
+        { label: 'Rejoindre tout le monde au feu', correct: true, response: 'Le sac fait 3 tours et atterrit indemne. TAYEULE!' },
+        { label: 'Laisser le McDo arriver seul', correct: false, response: 'Il faut tout reassembler.' }
+      ]
+    }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const sceneNumber = document.getElementById('scene-number');
+  const scoreText = document.getElementById('score');
+  const progressBar = document.getElementById('progress-bar');
+  const levelKicker = document.getElementById('level-kicker');
+  const levelTitle = document.getElementById('level-title');
+  const propEmoji = document.getElementById('prop-emoji');
+  const propLabel = document.getElementById('prop-label');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const narration = document.getElementById('narration');
+  const choicesContainer = document.getElementById('choices');
+  const nextButton = document.getElementById('next-button');
+  const endPanel = document.getElementById('end-panel');
+  const soundToggle = document.getElementById('sound-toggle');
+  let currentLevel = 0;
+  let score = 0;
+  let levelComplete = false;
+  let soundOn = true;
+  let lastSpoken = '';
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function speak(text, speaker) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = speaker === 'Ti Nègue' ? .5 : 1;
+    utterance.rate = speaker === 'Ti Nègue' ? 1.65 : 1.05;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function say(text, speaker) {
+    dialogueSpeaker.textContent = speaker;
+    dialogueText.textContent = text;
+    lastSpoken = text;
+    speak(text, speaker);
+  }
+
+  function renderLevel() {
+    const level = levels[currentLevel];
+    levelComplete = false;
+    sceneNumber.textContent = `${currentLevel + 1} / ${levels.length}`;
+    scoreText.textContent = `Score : ${score} / ${levels.length}`;
+    progressBar.style.width = `${((currentLevel + 1) / levels.length) * 100}%`;
+    levelKicker.textContent = `AVENTURE ${currentLevel + 1}`;
+    levelTitle.textContent = level.title;
+    propEmoji.textContent = level.prop;
+    propLabel.textContent = level.propLabel;
+    narration.textContent = level.narration;
+    nextButton.hidden = true;
+    endPanel.hidden = true;
+    choicesContainer.replaceChildren();
+    level.choices.forEach((choice, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice';
+      button.dataset.index = String(index);
+      button.textContent = choice.label;
+      button.addEventListener('click', () => choose(index));
+      choicesContainer.appendChild(button);
+    });
+    say(level.text, level.speaker);
+  }
+
+  function choose(index) {
+    if (levelComplete) return;
+    const level = levels[currentLevel];
+    const choice = level.choices[index];
+    if (!choice) return;
+    say(choice.response, level.speaker);
+    if (!choice.correct) return;
+    levelComplete = true;
+    score += 1;
+    scoreText.textContent = `Score : ${score} / ${levels.length}`;
+    if (currentLevel === levels.length - 1) {
+      endPanel.hidden = false;
+    } else {
+      nextButton.hidden = false;
+    }
+  }
+
+  function nextLevel() {
+    if (!levelComplete || currentLevel >= levels.length - 1) return;
+    currentLevel += 1;
+    renderLevel();
+  }
+
+  function startGame() {
+    currentLevel = 0;
+    score = 0;
+    showScreen('game-screen');
+    renderLevel();
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  nextButton.addEventListener('click', nextLevel);
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  document.getElementById('listen-button').addEventListener('click', () => {
+    speak(lastSpoken, levels[currentLevel].speaker);
+  });
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
