@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ti Nègue — Les eaux dorées</title>
+<style>
+  :root {
+    --night: #171629;
+    --panel: #292640;
+    --cream: #fff3d6;
+    --muted: #c9c0d8;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #3b3154 0, var(--night) 65%, #0d0c18 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  #effects-toggle, .secondary {
+    color: var(--cream); background: #3b3452; border: 1px solid #71648a;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(62,50,82,.97), rgba(30,27,43,.97));
+    border: 1px solid #71648a; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 940px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.03; margin: 14px 0 20px; }
+  h1 span { color: var(--orange); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, #replay-button:hover { filter: brightness(1.08); }
+  .start-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: center; }
+  .reference { text-align: center; }
+  .reference img { display: block; width: min(100%, 360px); margin: 0 auto 12px; border: 5px solid #171321; border-radius: 16px; image-rendering: pixelated; }
+  .reference span { color: var(--muted); font-size: 12px; }
+  .cast { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #403654; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .canvas-wrap { position: relative; overflow: hidden; border: 1px solid #71648a; border-radius: 24px; background: #d9a62e; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+  #game-canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+  #game-message { position: absolute; left: 16px; top: 16px; max-width: calc(100% - 32px); padding: 9px 13px; border-radius: 999px; color: #fff; background: rgba(0,0,0,.65); font-size: 13px; font-weight: 900; pointer-events: none; }
+  .controls-help { color: var(--muted); line-height: 1.5; margin: 14px 0; }
+  .touch-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 520px; margin: 14px auto 0; }
+  .touch-controls button { padding: 12px 8px; border: 1px solid #71648a; border-radius: 12px; color: #fff; background: #354462; font-weight: 900; touch-action: none; }
+  .end-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9b8eac; font-size: 12px; text-align: center; line-height: 1.5; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .start-grid { grid-template-columns: 1fr; }
+    .reference img { width: min(100%, 280px); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>·</span> LES EAUX DORÉES</div>
+    <div class="header-actions"><button id="effects-toggle" type="button" aria-pressed="true">✨ Effets visuels</button></div>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="start-grid">
+          <div>
+            <div class="eyebrow">Jeu aquatique sans consommation</div>
+            <h1>Les eaux<br><span>dorées</span></h1>
+            <p>Ti Nègue nage dans une eau dorée aux couleurs psychédéliques purement visuelles. Ramasse les bulles dorées, puis rejoins la sortie à droite.</p>
+            <p>Utilise les flèches ou WASD. Sur téléphone, glisse ton doigt sur l’eau ou utilise les boutons.</p>
+            <div class="cast"><span>Ti Nègue</span><span>Eau dorée</span><span>Bulles</span><span>Effets visuels</span></div>
+            <button id="start-button" class="primary" type="button">Plonger</button>
+            <p class="fine">Jeu fictif. Les effets psychédéliques sont uniquement des couleurs et des animations.</p>
+          </div>
+          <div class="reference">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAADwBAMAAAAduaf4AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAeUExURUJA/////730q62treqeIpKQ/2ttAA2TALUxIAAAAJoTeScAAAOPSURBVHja7Zyxb9NAFMafBYoY/YisKmO9WNmIEDvDgdTREh7YGCKLOcspG1OVsQmg6P5bzuf6Nb02CY3ovYp8P3J8ETnbP53PlxteoEYZggAEIAABCEAAAi9KgJu6aNi/2L9jLmqfx5FjQ3/mcBafRXPLcK6i+4R97hcouPBdepG6CPkUgaEFAf9HqIuuhfPzwREYLE8RqCMBnw8E+K8F+CkC8bGHBZgPCNT9PfKv5mSBzn2PQDj/sUkYWs1PFyhYjt07B5rjAjKMpz4Fw7H+dU8gegpe6kLEwdQbc3jP3Kdgft/rF1MzS8bIiNbFfoG64dvFiG/fNyEHvpire/0euw2SMXLufQJyIMtixNznrkDd1NLvsakoGSGTuj4m0F10sPUtFmiKQvo9oF/CD312XKDmfsHYK1Df9Yup+7kRfRY9i4cE/GkbLkQl/N1lNALS7/gNiG/v4Uk4zPzQUWa6z4Gv5meYA9Ivov83yfgpkBE6fR1wH5p/DXU6mo0yPzqarRPINZsXYNVGpNw8mXbLc+VGuWYjAAB4UWQ56ZJn5y6Q4asBAAAAAAAAAAB4Fl6bq5sHmRJjjIszrUBjXJxJ78An8+vqJk4IQAAC5yRAxhkXp/pSrP5lhK9oAAAA4D9htfpBmrxZeUiRUWvmpMl8buZGVaA1n81H0qM1pm1JE2NUB4BG122ravCm9QKkyOq6/U6KjFbKK2Er66CeAakyaklZ4Bv2AwAAAAAAz4stA9s4KRWLsrIeFyeloqwWpbXlNE5KxcaW/pp2ESelYrmo7LK0Ns60ApW1UaYUsNZurY2TUrHtLujsMk5KRbXpLuimcVIqppfvL6zbuGlZ2t1MJzDmmV1ultPKVrtJqbic8fjCVeEJtDtJqWAvwK5y3YWXO0mJyMbMPHtrXWWtK0vJZAIcBHi5raxzlb1LSkPGM2YvMdkunds65yQpFUGAFOEOUmTinFuTIuuJW09UR2DtJutzFsjCLcgVBcYzHs8UBV5xxztSI8uZOdMcgXxG40x3BOi8R4DCCJAiYQRUBbLupUmG/6QEAAAAAOf1e0DtojinK9AoCsgPkSAAAQicq4D8HlB9Kdb/MtKvE9BKqRPQSqkT0EqpE9BKqRPQSqkT0EqpE9BKqRPQSqkT0EqS+gClJKkPUEqS+gClJKkPUEqS+gClJKkPUEqS+gClxH4A+wHsB7AfwH4A+wHsB7Af+AMOwNDtcLHw+AAAAABJRU5ErkJggg==" alt="Capture aquatique de référence fournie">
+            <span>Capture de référence fournie — le jeu est une création originale.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>BULLES <strong id="score">0 / 5</strong></span><span>TEMPS <strong id="time">60</strong></span></div>
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Ti Nègue nage dans une eau dorée"></canvas>
+        <div id="game-message">Ramasse les 5 bulles dorées!</div>
+      </div>
+      <p class="controls-help">Flèches ou WASD pour nager · glisse sur l’eau · ramasse les bulles puis va à la sortie.</p>
+      <div class="touch-controls" aria-label="Commandes tactiles">
+        <button type="button" data-key="ArrowLeft">←</button>
+        <button type="button" data-key="ArrowUp">↑</button>
+        <button type="button" data-key="ArrowDown">↓</button>
+        <button type="button" data-key="ArrowRight">→</button>
+      </div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2 id="end-title">Bravo!</h2>
+        <p id="end-text"></p>
+        <button id="replay-button" class="primary" type="button">Rejouer</button>
+      </div>
+    </section>
+  </main>
+  <footer>Jeu aquatique fictif — effets psychédéliques purement visuels.</footer>
+</div>
+
+<script>
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const scoreText = document.getElementById('score');
+  const timeText = document.getElementById('time');
+  const message = document.getElementById('game-message');
+  const endPanel = document.getElementById('end-panel');
+  const endTitle = document.getElementById('end-title');
+  const endText = document.getElementById('end-text');
+  const effectsToggle = document.getElementById('effects-toggle');
+  const keys = Object.create(null);
+  const pointer = { active: false, x: 0, y: 0 };
+  const bubblePositions = [
+    { x: 230, y: 140 }, { x: 390, y: 360 }, { x: 540, y: 170 },
+    { x: 690, y: 330 }, { x: 790, y: 130 }
+  ];
+  const state = {
+    running: false,
+    effects: true,
+    player: { x: 110, y: 270, direction: 1 },
+    bubbles: [],
+    collected: 0,
+    time: 60,
+    lastTime: 0,
+    animationId: null
+  };
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function resetGame() {
+    state.player.x = 110;
+    state.player.y = 270;
+    state.player.direction = 1;
+    state.bubbles = bubblePositions.map((bubble, index) => ({ ...bubble, id: index, collected: false }));
+    state.collected = 0;
+    state.time = 60;
+    state.lastTime = 0;
+    scoreText.textContent = '0 / 5';
+    timeText.textContent = '60';
+    message.textContent = 'Ramasse les 5 bulles dorées!';
+    endPanel.hidden = true;
+    pointer.active = false;
+    Object.keys(keys).forEach(key => { keys[key] = false; });
+  }
+
+  function startGame() {
+    if (state.animationId !== null) cancelAnimationFrame(state.animationId);
+    resetGame();
+    showScreen('game-screen');
+    state.running = true;
+    state.animationId = requestAnimationFrame(loop);
+  }
+
+  function endGame(won) {
+    state.running = false;
+    if (state.animationId !== null) cancelAnimationFrame(state.animationId);
+    state.animationId = null;
+    endTitle.textContent = won ? 'Tu as atteint la sortie!' : 'Temps écoulé';
+    endText.textContent = won ? `Ti Nègue a ramassé ${state.collected} bulles et terminé l’aventure.` : 'Reessaie en ramassant les bulles plus rapidement.';
+    endPanel.hidden = false;
+  }
+
+  function update(delta) {
+    const player = state.player;
+    let dx = 0;
+    let dy = 0;
+    if (keys.ArrowLeft || keys.KeyA) dx -= 1;
+    if (keys.ArrowRight || keys.KeyD) dx += 1;
+    if (keys.ArrowUp || keys.KeyW) dy -= 1;
+    if (keys.ArrowDown || keys.KeyS) dy += 1;
+    if (pointer.active) {
+      dx = pointer.x - player.x;
+      dy = pointer.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 8) { dx = 0; dy = 0; }
+      else { dx /= distance; dy /= distance; }
+    } else if (dx !== 0 || dy !== 0) {
+      const length = Math.hypot(dx, dy);
+      dx /= length;
+      dy /= length;
+    }
+    if (dx !== 0) player.direction = dx > 0 ? 1 : -1;
+    const speed = 230;
+    player.x = Math.max(35, Math.min(canvas.width - 35, player.x + dx * speed * delta));
+    player.y = Math.max(35, Math.min(canvas.height - 35, player.y + dy * speed * delta));
+    state.bubbles.forEach(bubble => {
+      if (!bubble.collected && Math.hypot(player.x - bubble.x, player.y - bubble.y) < 34) {
+        bubble.collected = true;
+        state.collected += 1;
+        scoreText.textContent = `${state.collected} / 5`;
+        message.textContent = state.collected === 5 ? 'Toutes les bulles! Va à la sortie à droite.' : `Bulle ramassée! ${state.collected} / 5`;
+      }
+    });
+    state.time = Math.max(0, state.time - delta);
+    timeText.textContent = String(Math.ceil(state.time));
+    if (state.collected === 5 && player.x > 855) endGame(true);
+    else if (state.time <= 0) endGame(false);
+  }
+
+  function drawBackground(time) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, state.effects ? `hsl(${42 + Math.sin(time) * 8}, 90%, 62%)` : '#e7b63e');
+    gradient.addColorStop(1, state.effects ? `hsl(${48 + Math.cos(time * .7) * 10}, 85%, 42%)` : '#b67b24');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (!state.effects) return;
+    for (let index = 0; index < 5; index += 1) {
+      ctx.beginPath();
+      ctx.strokeStyle = `hsla(${(time * 35 + index * 55) % 360}, 85%, 65%, .18)`;
+      ctx.lineWidth = 18;
+      const y = 70 + index * 95 + Math.sin(time + index) * 18;
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= canvas.width; x += 40) ctx.lineTo(x, y + Math.sin(x * .018 + time + index) * 22);
+      ctx.stroke();
+    }
+  }
+
+  function drawBubble(bubble, time) {
+    if (bubble.collected) return;
+    const radius = 22 + Math.sin(time * 3 + bubble.id) * 3;
+    ctx.beginPath();
+    ctx.arc(bubble.x, bubble.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,243,180,.45)';
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#fff3b0';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(bubble.x - 7, bubble.y - 8, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+  }
+
+  function drawPlayer() {
+    const player = state.player;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.scale(player.direction, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.beginPath();
+    ctx.ellipse(0, 34, 34, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b84f3e';
+    ctx.fillRect(-20, -2, 40, 38);
+    ctx.fillStyle = '#8d5524';
+    ctx.beginPath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -20, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b9b9b9';
+    ctx.beginPath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fill();
+    ctx.fillStyle = '#151515';
+    ctx.fillRect(-13, -12, 26, 7);
+    ctx.fillStyle = '#171321';
+    ctx.beginPath();
+    ctx.arc(-8, -25, 3, 0, Math.PI * 2);
+    ctx.arc(8, -25, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8d5524';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-18, 8); ctx.lineTo(-38, 20);
+    ctx.moveTo(18, 8); ctx.lineTo(38, 20);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawExit(time) {
+    const active = state.collected === 5;
+    ctx.save();
+    ctx.translate(900, 270 + Math.sin(time * 2) * 8);
+    ctx.strokeStyle = active ? '#9bd49a' : '#fff3d6';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, 48, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 16px Trebuchet MS';
+    ctx.textAlign = 'center';
+    ctx.fillText('SORTIE', 0, 5);
+    ctx.restore();
+  }
+
+  function draw(time) {
+    drawBackground(time);
+    state.bubbles.forEach(bubble => drawBubble(bubble, time));
+    drawExit(time);
+    drawPlayer();
+  }
+
+  function loop(timestamp) {
+    if (!state.running) return;
+    if (!state.lastTime) state.lastTime = timestamp;
+    const delta = Math.min((timestamp - state.lastTime) / 1000, .05);
+    state.lastTime = timestamp;
+    update(delta);
+    if (!state.running) return;
+    draw(timestamp / 1000);
+    state.animationId = requestAnimationFrame(loop);
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  effectsToggle.addEventListener('click', () => {
+    state.effects = !state.effects;
+    effectsToggle.textContent = state.effects ? '✨ Effets visuels' : '◌ Effets réduits';
+    effectsToggle.setAttribute('aria-pressed', String(state.effects));
+  });
+  window.addEventListener('keydown', event => {
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(event.code)) {
+      keys[event.code] = true;
+      event.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', event => { keys[event.code] = false; });
+  function pointerPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = (event.clientX - rect.left) * canvas.width / rect.width;
+    pointer.y = (event.clientY - rect.top) * canvas.height / rect.height;
+  }
+  canvas.addEventListener('pointerdown', event => { pointer.active = true; pointerPosition(event); });
+  canvas.addEventListener('pointermove', event => { if (pointer.active) pointerPosition(event); });
+  canvas.addEventListener('pointerup', () => { pointer.active = false; });
+  canvas.addEventListener('pointercancel', () => { pointer.active = false; });
+  document.querySelectorAll('[data-key]').forEach(button => {
+    const key = button.dataset.key;
+    button.addEventListener('pointerdown', event => { event.preventDefault(); keys[key] = true; });
+    button.addEventListener('pointerup', () => { keys[key] = false; });
+    button.addEventListener('pointerleave', () => { keys[key] = false; });
+    button.addEventListener('pointercancel', () => { keys[key] = false; });
+  });
+</script>
+</body>
+</html>
