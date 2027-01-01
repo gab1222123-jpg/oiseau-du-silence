@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portail complet — Tous les jeux de Ti Nègue</title>
+<style>
+  :root {
+    --night: #11162a;
+    --panel: #252d46;
+    --cream: #fff3d6;
+    --muted: #c4cede;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+    --gold: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #354c70 0, var(--night) 65%, #090e1b 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  a { color: inherit; }
+  button { font: inherit; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #app { width: min(1180px, 100%); margin: 0 auto; padding: 22px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
+  .brand { font-weight: 900; letter-spacing: 1px; font-size: 20px; }
+  .brand span { color: var(--orange); }
+  .header-note { color: var(--muted); font-size: 13px; }
+  .hero { display: grid; grid-template-columns: 1.2fr .8fr; gap: 24px; align-items: stretch; margin-bottom: 28px; }
+  .card, .mega-card {
+    border: 1px solid #687c9c; border-radius: 24px; padding: clamp(22px, 4vw, 38px);
+    background: linear-gradient(145deg, rgba(48,65,94,.97), rgba(25,31,50,.97));
+    box-shadow: 0 24px 70px rgba(0,0,0,.3);
+  }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(38px, 7vw, 70px); line-height: 1.02; margin: 14px 0 18px; }
+  h1 span { color: var(--blue); }
+  .hero p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .mega-card { display: flex; flex-direction: column; justify-content: center; border-color: var(--gold); background: linear-gradient(145deg, #4b3b55, #252d46); }
+  .mega-card h2 { font-size: clamp(28px, 4vw, 44px); line-height: 1.05; margin: 12px 0; }
+  .mega-card p { color: var(--muted); line-height: 1.5; }
+  .primary, .filter, .play {
+    display: inline-block; border: 0; border-radius: 999px; padding: 13px 20px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; text-decoration: none; text-align: center;
+  }
+  .primary:hover, .play:hover { filter: brightness(1.08); }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 24px 0 16px; }
+  .filter { color: var(--cream); background: #354462; border: 1px solid #687c9c; box-shadow: none; }
+  .filter.active { color: #251722; background: var(--orange); border-color: var(--orange); }
+  #game-count { color: var(--muted); font-size: 14px; margin-left: auto; }
+  .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .game-card { display: flex; flex-direction: column; min-height: 220px; padding: 20px; border: 1px solid #53667f; border-radius: 18px; background: rgba(37,45,70,.94); }
+  .game-card.ti { border-color: #8b6aa0; }
+  .game-card.mega { border-color: var(--gold); }
+  .game-card h2 { margin: 10px 0 8px; font-size: 21px; line-height: 1.15; }
+  .game-card p { flex: 1; color: var(--muted); line-height: 1.45; font-size: 14px; }
+  .tag { display: inline-block; width: fit-content; padding: 4px 9px; border-radius: 999px; color: #171321; background: var(--blue); font-size: 11px; font-weight: 900; }
+  .game-card.mega .tag { background: var(--gold); }
+  .game-card.autre .tag { background: #b9c8d8; }
+  .play { margin-top: 14px; padding: 10px 15px; font-size: 14px; }
+  footer { padding: 28px 0 4px; color: #9bacbf; font-size: 12px; text-align: center; line-height: 1.5; }
+  footer a { color: var(--blue); }
+  @media (max-width: 760px) {
+    #app { padding: 14px; }
+    .hero { grid-template-columns: 1fr; }
+    #game-count { width: 100%; margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>·</span> TOUS LES JEUX</div>
+    <div class="header-note">26 jeux créés depuis le début</div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="card">
+        <div class="eyebrow">Tous les jeux du projet au même endroit</div>
+        <h1>Tous nos jeux,<br><span>depuis le début</span></h1>
+        <p>Retrouve les jeux Ti Nègue, les mega jeux, les oiseaux, le piano, l’arc-en-ciel, le Néon Justicier et toutes les aventures créées dans ce projet.</p>
+        <p>Chaque carte ouvre une version jouable. Le portail est divisé en filtres pour retrouver rapidement ton jeu préféré.</p>
+      </div>
+      <div class="mega-card">
+        <div class="eyebrow">Le jeu le plus complet</div>
+        <h2>L’Ultime<br>Aventure</h2>
+        <p>Cinématiques vocalisées, action dans la cave, quiz et finale avec Ti Nègue et tous ses amis.</p>
+        <a id="ultimate-link" class="primary" href="#" target="_blank" rel="noopener">Jouer à L’Ultime Aventure</a>
+      </div>
+    </section>
+    <div class="filters" aria-label="Filtrer les jeux">
+      <button class="filter active" type="button" data-filter="all">Tous les jeux</button>
+      <button class="filter" type="button" data-filter="ti">Ti Nègue</button>
+      <button class="filter" type="button" data-filter="mega">Mega jeux</button>
+      <button class="filter" type="button" data-filter="autre">Autres jeux</button>
+      <span id="game-count"></span>
+    </div>
+    <section id="games-grid" class="games-grid" aria-live="polite"></section>
+    <noscript>Active JavaScript pour afficher la liste des jeux.</noscript>
+  </main>
+  <footer>
+    Portail complet du projet oiseau-du-silence. <a href="#" id="old-portal-link" target="_blank" rel="noopener">Voir l’ancien portail</a>.
+  </footer>
+</div>
+<script>
+  const preview = (branch, file) => `https://htmlpreview.github.io/?https://github.com/gab1222123-jpg/oiseau-du-silence/blob/${branch}/${file}`;
+  const games = [
+    { title: 'Boyardee & Dépanneur', description: 'Ti Nègue fait cuire des guimauves dans son feu Boyardee.', category: 'ti', url: preview('vibe/boyardee-depanneur-8465b0', 'boyardee-depanneur.html') },
+    { title: 'La Cave — Ti Nègue', description: 'Retrouve la cave, le canapé, la TV bleue et le poêle à bois.', category: 'ti', url: preview('vibe/cave-ti-negue-8465b0', 'cave-ti-negue.html') },
+    { title: 'Feu, Cave & Atelier Bob Ross', description: 'Le feu, la cave, le dépanneur et l’atelier de Bob Ross réunis.', category: 'ti', url: preview('vibe/feux-cave-bob-ross-8465b0', 'feux-cave-bob-ross.html') },
+    { title: 'TAYEULE ! Le scring', description: 'Ferme le scring et crie TAYEULE pour faire peur au pit bull.', category: 'ti', url: preview('vibe/ta-yeule-scring-8465b0', 'ta-yeule-scring.html') },
+    { title: 'Jacques Savoie & Ti Nègue', description: 'Aide Jacques à se relever et écoute l’histoire du vent.', category: 'ti', url: preview('vibe/jacques-savoie-8465b0', 'jacques-savoie.html') },
+    { title: 'Le morceau de glace', description: 'Le récit de Monsieur Labranche : dérive, fusées, hélicoptère et doré.', category: 'ti', url: preview('vibe/labranche-glace-8465b0', 'labranche-glace.html') },
+    { title: 'Plan de pot à vendre', description: 'Michel, Ti Nègue et la découverte du plan femelle.', category: 'ti', url: preview('vibe/plan-de-pot-8465b0', 'plan-de-pot.html') },
+    { title: 'Auderygne — La cour de la rivière', description: 'Auderygne, Daniel, Gabriel, Ti Nègue et le calendrier de 1926.', category: 'ti', url: preview('vibe/auderygne-riviere-8465b0', 'auderygne-riviere.html') },
+    { title: 'Le McDo va tomber', description: 'Une nuit autour du feu, une marche en rond et trois tours de sac.', category: 'ti', url: preview('vibe/mcdo-feu-8465b0', 'mcdo-feu.html') },
+    { title: 'J’ai cru voir un ovni', description: 'Observe, filme et note les indices avec Gabriel et Auderygne.', category: 'ti', url: preview('vibe/ovni-ciel-8465b0', 'ovni-ciel.html') },
+    { title: 'Mamie Monique — Le lit double', description: 'Les marches étroites, le matelas et la remise en place par Gabriel.', category: 'ti', url: preview('vibe/mamie-monique-8465b0', 'mamie-monique.html') },
+    { title: 'Les eaux dorées', description: 'Ti Nègue nage dans une eau dorée et ramasse des bulles.', category: 'ti', url: preview('vibe/ti-negue-dore-8465b0', 'ti-negue-dore.html') },
+    { title: 'Le conférencier du satin royal', description: 'Une conférence interactive anti-alcool et anti-drogues en tuxedo.', category: 'ti', url: preview('vibe/ti-negue-conferencier-8465b0', 'ti-negue-conferencier.html') },
+    { title: 'Le coin de masse', description: 'Ti Nègue, Gabriel et Auderygne fendent des bûches à l’écran.', category: 'ti', url: preview('vibe/ti-negue-buches-8465b0', 'ti-negue-buches.html') },
+    { title: 'Dan dans la cave', description: 'Des esprits blagueurs, Michel, un objet rebondissant et le retour de Dan.', category: 'ti', url: preview('vibe/ti-negue-dan-cave-8465b0', 'ti-negue-dan-cave.html') },
+    { title: 'Le grand festival de la cave', description: 'Explore la cave, ramasse cinq objets et prepare la fête avec les amis.', category: 'ti', url: preview('vibe/ti-negue-festival-8465b0', 'ti-negue-festival.html') },
+    { title: 'Le Grand Mélange', description: 'Dix jeux du projet se rencontrent dans une seule aventure.', category: 'mega', url: preview('vibe/grand-melange-8465b0', 'grand-melange.html') },
+    { title: 'Ti Nègue — L’Ultime : toute une vie', description: 'Sept étapes réunissant les grandes aventures de Ti Nègue.', category: 'mega', url: preview('vibe/portail-ti-negue-8465b0', 'mega-ti-negue.html') },
+    { title: 'L’Ultime Aventure', description: 'Le jeu complet : cinématiques, action, quiz, finale et credits.', category: 'mega', url: preview('vibe/ti-negue-ultime-8465b0', 'ti-negue-ultime.html') },
+    { title: 'L’Oiseau qui Siffle le Silence', description: 'Une expérience générative d’oiseaux et de silence.', category: 'autre', url: preview('main', 'oiseau-du-silence.html') },
+    { title: 'Oiseau de Nuit', description: 'Un jeu de peinture pixel nocturne avec ambience.', category: 'autre', url: preview('main', 'oiseau-de-nuit.html') },
+    { title: 'Allo Papa Poule Piano', description: 'Un piano qui dit allo papa poule avec un décor de taureau bleu.', category: 'autre', url: preview('main', 'papa-poule-piano.html') },
+    { title: 'Tordez l’Arc-en-Ciel', description: 'Tordez l’arc-en-ciel et libérez fées, licornes et étincelles.', category: 'autre', url: preview('main', 'tordre-arc-en-ciel.html') },
+    { title: 'Allo Tabarnouche — Cosmos', description: 'Père Noël passe au cosmos et à la gouache astrale.', category: 'autre', url: preview('main', 'pere-noel-cosmos.html') },
+    { title: 'Le Psy Chevalier de la Force', description: 'Le psychologue manie les sabres laser contre les mauvaises neurones.', category: 'autre', url: preview('main', 'psychologue-sabre-laser.html') },
+    { title: 'Neon Justicier', description: 'Un jeu rétro néon dans les rues de la nuit.', category: 'autre', url: preview('vibe/neon-justicier-8465b0', 'neon-justicier.html') }
+  ];
+
+  const grid = document.getElementById('games-grid');
+  const count = document.getElementById('game-count');
+  const ultimateLink = document.getElementById('ultimate-link');
+  const oldPortalLink = document.getElementById('old-portal-link');
+  ultimateLink.href = preview('vibe/ti-negue-ultime-8465b0', 'ti-negue-ultime.html');
+  oldPortalLink.href = preview('vibe/portail-ti-negue-8465b0', 'portail-ti-negue.html');
+
+  function renderGames(filter) {
+    const visible = games.filter(game => filter === 'all' || game.category === filter);
+    count.textContent = `${visible.length} jeu${visible.length > 1 ? 'x' : ''}`;
+    grid.innerHTML = visible.map(game => `
+      <article class="game-card ${game.category}">
+        <span class="tag">${game.category === 'ti' ? 'Ti Nègue' : game.category === 'mega' ? 'Mega jeu' : 'Projet'}</span>
+        <h2>${game.title}</h2>
+        <p>${game.description}</p>
+        <a class="play" href="${game.url}" target="_blank" rel="noopener">Jouer</a>
+      </article>
+    `).join('');
+  }
+
+  document.querySelectorAll('[data-filter]').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('[data-filter]').forEach(item => item.classList.toggle('active', item === button));
+      renderGames(button.dataset.filter);
+    });
+  });
+  renderGames('all');
+</script>
+</body>
+</html>
