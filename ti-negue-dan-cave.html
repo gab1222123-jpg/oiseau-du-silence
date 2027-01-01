@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ti Nègue — Dan dans la cave</title>
+<style>
+  :root {
+    --night: #171629;
+    --panel: #292640;
+    --cream: #fff3d6;
+    --muted: #c9c0d8;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #3b3154 0, var(--night) 65%, #0d0c18 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  #sound-toggle, .secondary {
+    color: var(--cream); background: #3b3452; border: 1px solid #71648a;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(62,50,82,.97), rgba(30,27,43,.97));
+    border: 1px solid #71648a; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 900px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.03; margin: 14px 0 20px; }
+  h1 span { color: var(--blue); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, .choice, #next-button, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, .choice:hover, #next-button:hover, #replay-button:hover { filter: brightness(1.08); }
+  .cast { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #403654; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .scene {
+    position: relative; min-height: 500px; overflow: hidden; padding: 24px;
+    border: 1px solid #71648a; border-radius: 24px;
+    background: linear-gradient(#8fc7e8 0%, #d9edf2 55%, #8b5e4a 55%, #4b302d 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .scene[data-location="neighbor"] { background: linear-gradient(#8fc7e8 0%, #d9edf2 55%, #6fa34f 55%, #3f6f35 100%); }
+  .scene[data-location="cellar"] { background: linear-gradient(#171321 0%, #292640 65%, #4b302d 65%, #2b1b1c 100%); }
+  .location { display: none; position: absolute; inset: 0; }
+  .location.active { display: block; }
+  .location-label { position: absolute; z-index: 4; left: 18px; top: 18px; padding: 7px 11px; border-radius: 999px; color: #fff; background: rgba(0,0,0,.65); font-size: 12px; font-weight: 900; }
+  .character { position: absolute; z-index: 5; bottom: 42px; width: 130px; text-align: center; }
+  .character svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgba(0,0,0,.35)); }
+  .nameplate { display: inline-block; margin-top: -4px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.65); font-size: 11px; font-weight: 900; white-space: nowrap; }
+  .up-gabriel { left: 18%; }
+  .up-auderygne { right: 18%; }
+  .neighbor-michel { left: 12%; }
+  .neighbor-ti { right: 12%; }
+  .cellar-dan { left: 20%; }
+  .cellar-ti { right: 12%; }
+  .groan { position: absolute; z-index: 6; left: 50%; top: 80px; transform: translateX(-50%); padding: 12px 16px; border: 2px solid var(--blue); border-radius: 16px; color: #fff; background: rgba(0,0,0,.72); font-size: 18px; font-weight: 900; animation: groan .7s ease-in-out infinite alternate; }
+  @keyframes groan { from { transform: translateX(-50%) rotate(-2deg); } to { transform: translateX(-50%) rotate(2deg); } }
+  .cellar-door { position: absolute; z-index: 4; left: 8%; top: 90px; width: 90px; height: 190px; border: 5px solid #c48b62; border-radius: 42px 42px 0 0; background: #171321; transform-origin: left center; transition: transform .45s ease; }
+  .cellar-door.slam { transform: rotateY(72deg); }
+  #bouncing-object { position: absolute; z-index: 8; left: 50%; top: 42%; display: none; font-size: 48px; }
+  #bouncing-object.bouncing { display: block; animation: bounce-object 1.2s ease-in-out; }
+  @keyframes bounce-object {
+    0% { transform: translate(-50%, 0) rotate(0); }
+    25% { transform: translate(-280px, -120px) rotate(180deg); }
+    50% { transform: translate(220px, -60px) rotate(360deg); }
+    75% { transform: translate(-160px, 100px) rotate(540deg); }
+    100% { transform: translate(0, 0) rotate(720deg); }
+  }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #71648a; border-radius: 18px; background: rgba(18,15,30,.9); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  #listen-button { flex: 0 0 auto; padding: 9px 12px; font-size: 13px; }
+  .narration { color: var(--muted); line-height: 1.55; }
+  .choices { display: grid; gap: 10px; margin-top: 16px; }
+  .choice { width: 100%; text-align: left; border-radius: 14px; background: #354462; color: #fff; box-shadow: none; }
+  .choice:hover { background: #46618a; }
+  .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  #next-button[hidden] { display: none; }
+  .end-panel { margin-top: 16px; padding: 20px; border: 1px solid var(--green); border-radius: 18px; background: rgba(36,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--green); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9b8eac; font-size: 12px; text-align: center; line-height: 1.5; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .scene { min-height: 650px; }
+    .character { width: 95px; bottom: 80px; }
+    .up-gabriel { left: 5%; }
+    .up-auderygne { right: 5%; }
+    .neighbor-michel { left: 3%; }
+    .neighbor-ti { right: 3%; }
+    .cellar-dan { left: 5%; }
+    .cellar-ti { right: 3%; }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>·</span> DAN DANS LA CAVE</div>
+    <button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix</button>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="eyebrow">Aventure comique avec des esprits blagueurs</div>
+        <h1>Dan dans<br><span>la cave</span></h1>
+        <p>Daniel, ami de Ti Nègue, délire seul dans la cave à cause des esprits blagueurs. Gabriel et Auderygne sont en haut et entendent ses gémissements.</p>
+        <p>Gabriel a une voix d’homme comme Ti Nègue. Suis la scène jusqu’à la porte de la cave, à l’objet qui rebondit et au retour de Dan à lui-même.</p>
+        <div class="cast"><span>Daniel</span><span>Gabriel — voix grave</span><span>Auderygne</span><span>Ti Nègue</span><span>Michel le voisin</span></div>
+        <button id="start-button" class="primary" type="button">Commencer l’aventure</button>
+        <p class="fine">Scène fictive et comique. Les esprits et l’objet rebondissant sont purement fictifs.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>ÉTAPE <strong id="scene-number">1 / 5</strong></span><span id="objective">Écouter la cave.</span></div>
+      <div class="scene" id="scene" data-location="upstairs">
+        <div class="location active" id="upstairs" data-location-panel="upstairs">
+          <div class="location-label">En haut</div>
+          <div class="groan">euaaaaaaah euaaaaaah</div>
+          <div class="character up-gabriel" aria-label="Gabriel">
+            <svg viewBox="0 0 220 300" role="img" aria-label="Gabriel, cheveux bruns courts et barbe brun foncé">
+              <ellipse cx="110" cy="282" rx="70" ry="12" fill="#000" opacity=".3"/>
+              <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#3b82c4"/>
+              <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+              <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#e0ac79" stroke-width="20" stroke-linecap="round"/>
+              <circle cx="110" cy="82" r="48" fill="#e0ac79"/>
+              <circle cx="63" cy="86" r="10" fill="#e0ac79"/><circle cx="157" cy="86" r="10" fill="#e0ac79"/>
+              <path d="M64 72 Q62 28 110 26 Q158 28 156 72 L141 55 Q110 41 79 55 Z" fill="#5a3825"/>
+              <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+              <path d="M110 85 L104 101 L116 101 Z" fill="#bd8357"/>
+              <path d="M76 108 Q80 154 110 160 Q140 154 144 108 Q132 132 110 132 Q88 132 76 108" fill="#3b2418"/>
+              <path d="M94 126 Q110 136 126 126" fill="none" stroke="#e0ac79" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="nameplate">Gabriel</div>
+          </div>
+          <div class="character up-auderygne" aria-label="Auderygne">
+            <svg viewBox="0 0 220 300" role="img" aria-label="Auderygne, lunettes, yeux bruns et cheveux bruns">
+              <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+              <path d="M62 144 Q44 194 58 242 L162 242 Q176 194 158 144 Z" fill="#8b5f9e"/>
+              <path d="M78 236 L62 266 M142 236 L158 266" stroke="#29252f" stroke-width="22" stroke-linecap="round"/>
+              <path d="M68 162 Q34 184 42 218 M152 162 Q186 184 178 218" fill="none" stroke="#e0ac79" stroke-width="18" stroke-linecap="round"/>
+              <path d="M58 82 Q48 22 110 18 Q172 22 162 82 L178 174 Q110 198 42 174 Z" fill="#5a3825"/>
+              <circle cx="110" cy="84" r="48" fill="#e0ac79"/>
+              <path d="M64 72 Q64 28 110 26 Q156 28 156 72 L140 54 Q110 40 80 54 Z" fill="#5a3825"/>
+              <circle cx="92" cy="82" r="7" fill="#6b3f2a"/><circle cx="128" cy="82" r="7" fill="#6b3f2a"/>
+              <circle cx="92" cy="82" r="3" fill="#171321"/><circle cx="128" cy="82" r="3" fill="#171321"/>
+              <circle cx="92" cy="82" r="16" fill="none" stroke="#171321" stroke-width="4"/>
+              <circle cx="128" cy="82" r="16" fill="none" stroke="#171321" stroke-width="4"/>
+              <path d="M108 82 L112 82 M76 78 L62 72 M144 78 L158 72" stroke="#171321" stroke-width="4" stroke-linecap="round"/>
+              <path d="M110 88 L104 104 L116 104 Z" fill="#bd8357"/>
+              <path d="M92 120 Q110 132 128 120" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="nameplate">Auderygne</div>
+          </div>
+        </div>
+        <div class="location" id="neighbor" data-location-panel="neighbor">
+          <div class="location-label">Chez le voisin Michel</div>
+          <div class="character neighbor-michel" aria-label="Michel le voisin">
+            <svg viewBox="0 0 240 300" role="img" aria-label="Michel, grand frère costaud sans moustache">
+              <ellipse cx="120" cy="282" rx="82" ry="12" fill="#000" opacity=".3"/>
+              <path d="M52 142 Q28 198 50 248 L190 248 Q212 198 188 142 Z" fill="#315b8a"/>
+              <path d="M76 240 L54 274 M164 240 L186 274" stroke="#29252f" stroke-width="27" stroke-linecap="round"/>
+              <path d="M58 158 Q18 184 32 224 M182 158 Q222 184 208 224" fill="none" stroke="#e0ac79" stroke-width="24" stroke-linecap="round"/>
+              <circle cx="120" cy="82" r="50" fill="#e0ac79"/>
+              <path d="M70 72 Q66 26 120 22 Q174 26 170 72 L152 54 Q120 40 88 54 Z" fill="#6b3f2a"/>
+              <circle cx="102" cy="82" r="5" fill="#171321"/><circle cx="138" cy="82" r="5" fill="#171321"/>
+              <path d="M120 88 L114 104 L126 104 Z" fill="#bd8357"/>
+              <path d="M98 122 Q120 134 142 122" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="nameplate">Michel</div>
+          </div>
+          <div class="character neighbor-ti" aria-label="Ti Nègue">
+            <svg viewBox="0 0 220 300" role="img" aria-label="Ti Nègue, petit et basané avec cheveux gris et moustache noire">
+              <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+              <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#b84f3e"/>
+              <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+              <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+              <circle cx="110" cy="82" r="48" fill="#8d5524"/>
+              <circle cx="63" cy="86" r="10" fill="#8d5524"/><circle cx="157" cy="86" r="10" fill="#8d5524"/>
+              <path d="M64 72 Q62 24 110 22 Q158 24 156 72 L141 53 Q110 37 79 53 Z" fill="#b9b9b9"/>
+              <path d="M65 68 Q54 82 64 101 M155 68 Q166 82 156 101" fill="none" stroke="#b9b9b9" stroke-width="12" stroke-linecap="round"/>
+              <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+              <path d="M110 85 L104 101 L116 101 Z" fill="#6f3d1d"/>
+              <path d="M110 108 Q91 92 74 108 Q91 124 110 112 Q129 124 146 108 Q129 92 110 108" fill="#151515"/>
+              <path d="M94 128 Q110 138 126 128" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="nameplate">Ti Nègue</div>
+          </div>
+        </div>
+        <div class="location" id="cellar" data-location-panel="cellar">
+          <div class="location-label">Rallonge de la cave</div>
+          <div class="cellar-door" id="cellar-door" aria-label="Porte de la cave"></div>
+          <div class="character cellar-dan" id="daniel" aria-label="Daniel">
+            <svg viewBox="0 0 220 300" role="img" aria-label="Daniel, ami de Ti Nègue">
+              <ellipse cx="110" cy="282" rx="70" ry="12" fill="#000" opacity=".3"/>
+              <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#6b4f35"/>
+              <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+              <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#e0ac79" stroke-width="20" stroke-linecap="round"/>
+              <circle cx="110" cy="82" r="48" fill="#e0ac79"/>
+              <path d="M64 72 Q52 28 110 18 Q168 28 156 72 L142 48 Q110 30 78 48 Z" fill="#2f2f2f"/>
+              <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+              <path d="M110 85 L104 101 L116 101 Z" fill="#bd8357"/>
+              <path d="M92 126 Q110 108 128 126" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="nameplate">Daniel</div>
+          </div>
+          <div class="character cellar-ti" aria-label="Ti Nègue">
+            <svg viewBox="0 0 220 300" role="img" aria-label="Ti Nègue, petit et basané avec cheveux gris et moustache noire">
+              <ellipse cx="110" cy="282" rx="72" ry="12" fill="#000" opacity=".3"/>
+              <path d="M65 142 Q48 190 62 234 L158 234 Q172 190 155 142 Z" fill="#b84f3e"/>
+              <path d="M76 218 L58 244 M144 218 L162 244" stroke="#29252f" stroke-width="25" stroke-linecap="round"/>
+              <path d="M70 158 Q34 176 40 210 M150 158 Q186 176 176 210" fill="none" stroke="#8d5524" stroke-width="20" stroke-linecap="round"/>
+              <circle cx="110" cy="82" r="48" fill="#8d5524"/>
+              <circle cx="63" cy="86" r="10" fill="#8d5524"/><circle cx="157" cy="86" r="10" fill="#8d5524"/>
+              <path d="M64 72 Q62 24 110 22 Q158 24 156 72 L141 53 Q110 37 79 53 Z" fill="#b9b9b9"/>
+              <path d="M65 68 Q54 82 64 101 M155 68 Q166 82 156 101" fill="none" stroke="#b9b9b9" stroke-width="12" stroke-linecap="round"/>
+              <circle cx="92" cy="80" r="5" fill="#171321"/><circle cx="128" cy="80" r="5" fill="#171321"/>
+              <path d="M110 85 L104 101 L116 101 Z" fill="#6f3d1d"/>
+              <path d="M110 108 Q91 92 74 108 Q91 124 110 112 Q129 124 146 108 Q129 92 110 108" fill="#151515"/>
+              <path d="M94 128 Q110 138 126 128" fill="none" stroke="#4b281b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="nameplate">Ti Nègue</div>
+          </div>
+          <div id="bouncing-object" aria-label="Objet rebondissant">🎾</div>
+        </div>
+      </div>
+      <div class="dialogue" aria-live="polite">
+        <div><strong id="dialogue-speaker">Gabriel</strong><span id="dialogue-text">La scène va commencer.</span></div>
+        <button id="listen-button" class="secondary" type="button">↻ Réécouter</button>
+      </div>
+      <p id="narration" class="narration"></p>
+      <div id="choices" class="choices"></div>
+      <div class="controls"><button id="next-button" class="primary" type="button">Gabriel va chez Michel</button></div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2>Dan revient à lui-même</h2>
+        <p>Les esprits blagueurs sont partis. Ti Nègue a surpris Daniel et l’objet a rebondi sur les murs.</p>
+        <button id="replay-button" class="primary" type="button">Rejouer la scène</button>
+      </div>
+    </section>
+  </main>
+  <footer>Scène fictive et comique — aucun objet n’est lancé dans la réalité.</footer>
+</div>
+
+<script>
+  const scenes = [
+    {
+      location: 'upstairs', speaker: 'Gabriel', quiz: true,
+      text: 'euaaaaaaah euaaaaaah... Daniel gémit dans la cave!',
+      narration: 'Gabriel et Auderygne sont en haut. Gabriel a une voix d’homme comme Ti Nègue.',
+      choices: [
+        { label: 'Descendre vérifier', correct: true, response: 'Il faut aider Daniel.' },
+        { label: 'Ignorer le gémissement', correct: false, response: 'Daniel a besoin d’aide.' }
+      ],
+      action: 'Gabriel va chez Michel'
+    },
+    {
+      location: 'neighbor', speaker: 'Gabriel', quiz: true,
+      text: 'Ti Nègue, Daniel est dans la cave et il gémit!',
+      narration: 'Gabriel va voir Ti Nègue chez le voisin Michel et lui explique la situation.',
+      choices: [
+        { label: 'Demander l’aide de Ti Nègue', correct: true, response: 'Ti Nègue se pompe et file vers la maison.' },
+        { label: 'Laisser Daniel seul', correct: false, response: 'Il ne faut pas le laisser seul.' }
+      ],
+      action: 'Ti Nègue arrive'
+    },
+    {
+      location: 'neighbor', speaker: 'Ti Nègue', quiz: true,
+      text: 'papa ti nègue arrive',
+      narration: 'Ti Nègue se pompe et marche vers la maison en direction de la cave.',
+      choices: [
+        { label: 'Suivre Ti Nègue dans la cave', correct: true, response: 'Il surprend Daniel dans la rallonge de la cave.' },
+        { label: 'Rester chez Michel', correct: false, response: 'Daniel a besoin de lui.' }
+      ],
+      action: 'Surprendre Daniel'
+    },
+    {
+      location: 'cellar', speaker: 'Daniel',
+      text: 'euaaaaaaah euaaaaaah',
+      narration: 'Ti Nègue surprend Daniel dans la rallonge de la cave. Il claque la porte et lance un objet qui rebondit sur les murs.',
+      action: 'Claquer la porte et lancer l’objet'
+    },
+    {
+      location: 'cellar', speaker: 'Ti Nègue', final: true,
+      text: "DAN T'ES POSSÉDÉ!",
+      narration: 'L’objet rebondit sur les murs. Dan revient à lui-même.',
+      action: ''
+    }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const scene = document.getElementById('scene');
+  const sceneNumber = document.getElementById('scene-number');
+  const objective = document.getElementById('objective');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const narration = document.getElementById('narration');
+  const choicesContainer = document.getElementById('choices');
+  const nextButton = document.getElementById('next-button');
+  const endPanel = document.getElementById('end-panel');
+  const daniel = document.getElementById('daniel');
+  const door = document.getElementById('cellar-door');
+  const bouncingObject = document.getElementById('bouncing-object');
+  const soundToggle = document.getElementById('sound-toggle');
+  let currentScene = 0;
+  let sceneComplete = false;
+  let soundOn = true;
+  let lastSpoken = '';
+  let lastSpeaker = 'Gabriel';
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function speak(text, speaker) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = speaker === 'Auderygne' ? 1.2 : speaker === 'Daniel' ? .7 : .5;
+    utterance.rate = speaker === 'Ti Nègue' || speaker === 'Gabriel' ? 1.6 : 1.05;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function say(text, speaker) {
+    dialogueSpeaker.textContent = speaker;
+    dialogueText.textContent = text;
+    lastSpoken = text;
+    lastSpeaker = speaker;
+    speak(text, speaker);
+  }
+
+  function renderScene() {
+    const current = scenes[currentScene];
+    sceneComplete = false;
+    sceneNumber.textContent = `${currentScene + 1} / ${scenes.length}`;
+    objective.textContent = current.narration;
+    scene.dataset.location = current.location;
+    document.querySelectorAll('[data-location-panel]').forEach(panel => {
+      panel.classList.toggle('active', panel.dataset.locationPanel === current.location);
+    });
+    narration.textContent = current.narration;
+    nextButton.textContent = current.action || '';
+    nextButton.hidden = Boolean(current.quiz || current.final);
+    endPanel.hidden = !current.final;
+    choicesContainer.replaceChildren();
+    if (current.quiz) {
+      current.choices.forEach((choice, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'choice';
+        button.dataset.index = String(index);
+        button.textContent = choice.label;
+        button.addEventListener('click', () => choose(index));
+        choicesContainer.appendChild(button);
+      });
+    }
+    daniel.classList.toggle('groaning', current.location === 'cellar' && !current.final);
+    daniel.classList.toggle('normal', Boolean(current.final));
+    door.classList.toggle('slam', Boolean(current.final));
+    bouncingObject.classList.toggle('bouncing', Boolean(current.final));
+    say(current.text, current.speaker);
+  }
+
+  function choose(index) {
+    if (sceneComplete) return;
+    const current = scenes[currentScene];
+    const choice = current.choices[index];
+    if (!choice) return;
+    say(choice.response, current.speaker);
+    if (!choice.correct) return;
+    sceneComplete = true;
+    nextButton.hidden = false;
+  }
+
+  function nextScene() {
+    const current = scenes[currentScene];
+    if (current.quiz && !sceneComplete) return;
+    if (currentScene < scenes.length - 1) {
+      currentScene += 1;
+      renderScene();
+    }
+  }
+
+  function startGame() {
+    currentScene = 0;
+    showScreen('game-screen');
+    renderScene();
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  nextButton.addEventListener('click', nextScene);
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  document.getElementById('listen-button').addEventListener('click', () => speak(lastSpoken, lastSpeaker));
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
