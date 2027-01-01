@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ti Nègue — Le conférencier du satin royal</title>
+<style>
+  :root {
+    --night: #171629;
+    --panel: #292640;
+    --cream: #fff3d6;
+    --muted: #c9c0d8;
+    --orange: #ffb347;
+    --green: #9bd49a;
+    --blue: #71d4d0;
+    --gold: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--cream);
+    background: radial-gradient(circle at top, #3b3154 0, var(--night) 65%, #0d0c18 100%);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  #app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .brand { font-weight: 900; letter-spacing: 1px; }
+  .brand span { color: var(--orange); }
+  #sound-toggle, .secondary {
+    color: var(--cream); background: #3b3452; border: 1px solid #71648a;
+    border-radius: 999px; padding: 10px 15px; cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; animation: appear .3s ease; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card {
+    background: linear-gradient(145deg, rgba(62,50,82,.97), rgba(30,27,43,.97));
+    border: 1px solid #71648a; border-radius: 24px; padding: clamp(22px, 5vw, 44px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .intro { max-width: 900px; margin: 4vh auto 0; }
+  .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 3px; font-size: 12px; font-weight: 900; }
+  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.03; margin: 14px 0 20px; }
+  h1 span { color: var(--gold); }
+  .intro p { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  .intro .fine { font-size: 12px; margin-top: 22px; opacity: .8; }
+  .primary, .choice, #next-button, #replay-button {
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+    color: #251722; background: linear-gradient(135deg, #ffd166, var(--orange));
+    font-weight: 900; box-shadow: 0 8px 24px rgba(255,179,71,.2);
+  }
+  .primary:hover, .choice:hover, #next-button:hover, #replay-button:hover { filter: brightness(1.08); }
+  .cast { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+  .cast span { padding: 8px 12px; border-radius: 999px; background: #403654; color: var(--cream); font-size: 13px; font-weight: 900; }
+  .tuxedo-badge { display: inline-grid; place-items: center; width: 74px; height: 74px; margin-bottom: 18px; border: 3px solid var(--gold); border-radius: 50%; font-size: 38px; }
+  .hud { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .hud strong { color: var(--orange); }
+  .conference-scene {
+    position: relative; min-height: 430px; overflow: hidden; padding: 24px;
+    border: 1px solid #71648a; border-radius: 24px;
+    background: linear-gradient(#2b2135 0%, #4b302d 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .curtain { position: absolute; top: 0; bottom: 0; width: 15%; background: repeating-linear-gradient(90deg, #8b5e00 0 18px, var(--gold) 18px 34px, #b98500 34px 52px); opacity: .85; }
+  .curtain.left { left: 0; }
+  .curtain.right { right: 0; transform: scaleX(-1); }
+  .wood-panel { position: absolute; left: 15%; right: 15%; bottom: 0; height: 42%; background: repeating-linear-gradient(0deg, #4b302d 0 42px, #6b4532 42px 48px); border-top: 5px solid var(--gold); }
+  .scene-title { position: relative; z-index: 3; margin: 0; color: var(--gold); font-size: clamp(25px, 4vw, 38px); }
+  .ti-conference { position: absolute; z-index: 5; left: 50%; bottom: 70px; width: 190px; transform: translateX(-50%); text-align: center; }
+  .ti-conference svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgba(0,0,0,.35)); }
+  .nameplate { display: inline-block; margin-top: -4px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.65); font-size: 11px; font-weight: 900; }
+  .podium { position: absolute; z-index: 6; left: 50%; bottom: 28px; width: 250px; height: 120px; transform: translateX(-50%); padding: 16px; border: 5px solid var(--gold); border-radius: 10px; color: #251722; background: repeating-linear-gradient(0deg, #6b4532 0 24px, #8b5e4a 24px 30px); text-align: center; font-weight: 900; }
+  .audience { position: absolute; z-index: 4; left: 20%; right: 20%; bottom: 18px; display: flex; justify-content: space-between; }
+  .audience span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #251722; background: #b9c8d8; font-weight: 900; }
+  .dialogue { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid #71648a; border-radius: 18px; background: rgba(18,15,30,.9); }
+  .dialogue strong { display: block; margin-bottom: 5px; color: var(--orange); }
+  .dialogue span { display: block; line-height: 1.5; }
+  #listen-button { flex: 0 0 auto; padding: 9px 12px; font-size: 13px; }
+  .narration { color: var(--muted); line-height: 1.55; }
+  .choices { display: grid; gap: 10px; margin-top: 16px; }
+  .choice { width: 100%; text-align: left; border-radius: 14px; background: #354462; color: #fff; box-shadow: none; }
+  .choice:hover { background: #46618a; }
+  .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  #next-button[hidden] { display: none; }
+  .end-panel { margin-top: 16px; padding: 22px; border: 1px solid var(--gold); border-radius: 18px; background: rgba(60,48,40,.94); text-align: center; }
+  .end-panel h2 { color: var(--gold); margin-top: 0; }
+  .end-panel p { color: var(--muted); line-height: 1.5; }
+  footer { padding: 22px 0 4px; color: #9b8eac; font-size: 12px; text-align: center; line-height: 1.5; }
+  @media (max-width: 700px) {
+    #app { padding: 12px; }
+    .ti-conference { width: 145px; bottom: 90px; }
+    .podium { width: 190px; height: 100px; }
+    .curtain { width: 10%; }
+    .wood-panel { left: 10%; right: 10%; }
+    .dialogue { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">TI NÈGUE <span>·</span> LE CONFÉRENCIER</div>
+    <button id="sound-toggle" type="button" aria-pressed="true">🔊 Voix</button>
+  </header>
+  <main>
+    <section id="start-screen" class="screen active">
+      <div class="card intro">
+        <div class="tuxedo-badge" aria-hidden="true">🕴️</div>
+        <div class="eyebrow">Conférence interactive anti-alcool et anti-drogues</div>
+        <h1>Ti Nègue<br><span>en tuxedo</span></h1>
+        <p>Ti Nègue prend la parole avec élégance. Il ne jure que par le linge propre en <strong>satin doré royal</strong> et les <strong>boiseries de haute fantaisie</strong>.</p>
+        <p>Réponds aux questions pour apprendre à refuser l’alcool et les drogues, garder tes limites et demander de l’aide.</p>
+        <div class="cast"><span>Tuxedo</span><span>Satin doré royal</span><span>Boiseries de haute fantaisie</span><span>Santé d’abord</span></div>
+        <button id="start-button" class="primary" type="button">Ouvrir la conférence</button>
+        <p class="fine">Jeu fictif et éducatif. Les voix sont générées par le navigateur.</p>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="hud"><span>ÉTAPE <strong id="scene-number">1 / 5</strong></span><span id="score">Score : 0 / 4</span></div>
+      <div class="conference-scene" id="conference-scene">
+        <div class="curtain left" aria-hidden="true"></div><div class="curtain right" aria-hidden="true"></div>
+        <div class="wood-panel" aria-hidden="true"></div>
+        <h2 class="scene-title" id="scene-title">La conférence du satin royal</h2>
+        <div class="audience" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+        <div class="ti-conference" aria-label="Ti Nègue en tuxedo">
+          <svg viewBox="0 0 260 340" role="img" aria-label="Ti Nègue en tuxedo avec moustache noire et cheveux gris">
+            <ellipse cx="130" cy="320" rx="90" ry="12" fill="#000" opacity=".3"/>
+            <path d="M58 156 Q38 218 62 286 L198 286 Q222 218 202 156 Z" fill="#171321"/>
+            <path d="M98 156 L130 236 L162 156 L150 142 L110 142 Z" fill="#fff3d6"/>
+            <path d="M130 176 L108 158 L108 194 Z M130 176 L152 158 L152 194 Z" fill="#ffb347"/>
+            <path d="M76 166 Q34 194 42 244 M184 166 Q226 194 218 244" fill="none" stroke="#171321" stroke-width="28" stroke-linecap="round"/>
+            <path d="M82 278 L62 314 M178 278 L198 314" stroke="#29252f" stroke-width="28" stroke-linecap="round"/>
+            <circle cx="130" cy="90" r="52" fill="#8d5524"/>
+            <path d="M78 82 Q72 26 130 22 Q188 26 182 82 L162 58 Q130 42 98 58 Z" fill="#b9b9b9"/>
+            <path d="M78 76 Q58 102 78 146 M182 76 Q202 102 182 146" fill="none" stroke="#b9b9b9" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="110" cy="88" r="5" fill="#171321"/><circle cx="150" cy="88" r="5" fill="#171321"/>
+            <path d="M130 94 L124 110 L136 110 Z" fill="#6f3d1d"/>
+            <path d="M98 126 Q130 106 162 126 Q150 146 130 138 Q110 146 98 126" fill="#151515"/>
+            <path d="M108 158 L130 236 L152 158" fill="none" stroke="#ffd166" stroke-width="7"/>
+          </svg>
+          <div class="nameplate">Ti Nègue — conférencier</div>
+        </div>
+        <div class="podium">SATIN DORÉ ROYAL</div>
+      </div>
+      <div class="dialogue" aria-live="polite">
+        <div><strong id="dialogue-speaker">Ti Nègue</strong><span id="dialogue-text">La conférence va commencer.</span></div>
+        <button id="listen-button" class="secondary" type="button">↻ Réécouter</button>
+      </div>
+      <p id="narration" class="narration"></p>
+      <div id="choices" class="choices"></div>
+      <div class="controls"><button id="next-button" class="primary" type="button">Poser la première question</button></div>
+      <div class="end-panel" id="end-panel" hidden>
+        <h2>Conférence terminée</h2>
+        <p>Ti Nègue a livré son message : refuse, garde tes limites et demande de l’aide si besoin. La santé d’abord!</p>
+        <button id="replay-button" class="primary" type="button">Rejouer la conférence</button>
+      </div>
+    </section>
+  </main>
+  <footer>Jeu fictif et éducatif — satin doré royal et boiseries de haute fantaisie.</footer>
+</div>
+
+<script>
+  const scenes = [
+    {
+      title: 'La conférence du satin royal', speaker: 'Ti Nègue',
+      text: 'Par le linge propre en satin doré royal, je jure de parler clair!',
+      narration: 'Bienvenue à la conférence de Ti Nègue, habillé en tuxedo devant ses boiseries de haute fantaisie.',
+      action: 'Poser la première question'
+    },
+    {
+      title: 'Refuser l’alcool', speaker: 'Ti Nègue', quiz: true,
+      text: 'Que répondre si on te propose un verre?',
+      narration: 'Choisis la réponse la plus sûre pour ton bien-être.',
+      choices: [
+        { label: 'Refuser poliment et changer de sujet', correct: true, response: 'Très bien. Tu peux refuser sans t’excuser longuement.' },
+        { label: 'Accepter pour faire plaisir', correct: false, response: 'Non. Ton choix est important, même avec les autres.' }
+      ]
+    },
+    {
+      title: 'Dire non aux drogues', speaker: 'Ti Nègue', quiz: true,
+      text: 'Et si on te propose une drogue?',
+      narration: 'Il n’y a aucune raison d’essayer pour faire comme les autres.',
+      choices: [
+        { label: 'Dire non, s’éloigner et en parler à un proche de confiance', correct: true, response: 'Exact. Ne l’essaie pas et demande de l’aide si besoin.' },
+        { label: 'Essayer juste une fois', correct: false, response: 'Non. Les drogues peuvent être très dangereuses.' }
+      ]
+    },
+    {
+      title: 'Garder ses limites', speaker: 'Ti Nègue', quiz: true,
+      text: 'Que faire si quelqu’un te met la pression?',
+      narration: 'Tu as le droit de dire non et de t’entourer de personnes respectueuses.',
+      choices: [
+        { label: 'Garder tes limites et demander du soutien', correct: true, response: 'Bien. L’addiction est une maladie; on peut demander de l’aide.' },
+        { label: 'Céder pour être accepté', correct: false, response: 'Non. Tes limites comptent.' }
+      ]
+    },
+    {
+      title: 'La promesse du conférencier', speaker: 'Ti Nègue', quiz: true, final: true,
+      text: 'Quelle est ta promesse?',
+      narration: 'Termine la conférence avec un engagement pour ta santé.',
+      choices: [
+        { label: 'Je choisis la santé et je demande de l’aide si besoin', correct: true, response: 'Par les boiseries de haute fantaisie, je jure que la santé d’abord!' },
+        { label: 'Je promets d’essayer', correct: false, response: 'Non. Choisis la sécurité.' }
+      ]
+    }
+  ];
+
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const sceneNumber = document.getElementById('scene-number');
+  const scoreText = document.getElementById('score');
+  const sceneTitle = document.getElementById('scene-title');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const narration = document.getElementById('narration');
+  const choicesContainer = document.getElementById('choices');
+  const nextButton = document.getElementById('next-button');
+  const endPanel = document.getElementById('end-panel');
+  const soundToggle = document.getElementById('sound-toggle');
+  let currentScene = 0;
+  let score = 0;
+  let sceneComplete = false;
+  let soundOn = true;
+  let lastSpoken = '';
+  let lastSpeaker = 'Ti Nègue';
+
+  function showScreen(id) {
+    startScreen.classList.toggle('active', id === 'start-screen');
+    gameScreen.classList.toggle('active', id === 'game-screen');
+  }
+
+  function speak(text) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    const Utterance = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!Utterance) return;
+    window.speechSynthesis.cancel();
+    const utterance = new Utterance(text);
+    utterance.lang = 'fr-CA';
+    utterance.pitch = .5;
+    utterance.rate = 1.5;
+    const frenchVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function say(text, speaker) {
+    dialogueSpeaker.textContent = speaker;
+    dialogueText.textContent = text;
+    lastSpoken = text;
+    lastSpeaker = speaker;
+    speak(text);
+  }
+
+  function renderScene() {
+    const scene = scenes[currentScene];
+    sceneComplete = false;
+    sceneNumber.textContent = `${currentScene + 1} / ${scenes.length}`;
+    scoreText.textContent = `Score : ${score} / 4`;
+    sceneTitle.textContent = scene.title;
+    narration.textContent = scene.narration;
+    nextButton.textContent = scene.action || '';
+    nextButton.hidden = Boolean(scene.quiz || scene.final);
+    endPanel.hidden = true;
+    choicesContainer.replaceChildren();
+    if (scene.quiz) {
+      scene.choices.forEach((choice, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'choice';
+        button.dataset.index = String(index);
+        button.textContent = choice.label;
+        button.addEventListener('click', () => choose(index));
+        choicesContainer.appendChild(button);
+      });
+    }
+    say(scene.text, scene.speaker);
+  }
+
+  function choose(index) {
+    if (sceneComplete) return;
+    const scene = scenes[currentScene];
+    const choice = scene.choices[index];
+    if (!choice) return;
+    say(choice.response, scene.speaker);
+    if (!choice.correct) return;
+    sceneComplete = true;
+    score += 1;
+    scoreText.textContent = `Score : ${score} / 4`;
+    if (scene.final) endPanel.hidden = false;
+    else nextButton.hidden = false;
+  }
+
+  function nextScene() {
+    if (currentScene >= scenes.length - 1) return;
+    if (currentScene > 0 && !sceneComplete) return;
+    currentScene += 1;
+    renderScene();
+  }
+
+  function startGame() {
+    currentScene = 0;
+    score = 0;
+    showScreen('game-screen');
+    renderScene();
+  }
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+  nextButton.addEventListener('click', nextScene);
+  document.getElementById('replay-button').addEventListener('click', startGame);
+  document.getElementById('listen-button').addEventListener('click', () => speak(lastSpoken));
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? '🔊 Voix' : '🔇 Muet';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+    if (!soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
